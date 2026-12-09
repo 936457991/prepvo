@@ -12,6 +12,22 @@ add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
 	}
 
 	wp_add_inline_style( 'list-tables', '
+		.wp-list-table.posts .csvoprep-translations {
+			margin: 4px 0 0;
+			padding-inline-start: 12px;
+			border-inline-start: 1px solid #c3c4c7;
+			font-size: 12px;
+			font-weight: normal;
+			line-height: 1.5;
+			overflow-wrap: anywhere;
+		}
+		.wp-list-table.posts .csvoprep-translations li {
+			margin: 2px 0;
+		}
+		.wp-list-table.posts .csvoprep-translations .language {
+			margin-inline-end: 0.5em;
+			color: #50575e;
+		}
 		@media screen and (min-width: 783px) {
 			.wp-list-table.posts {
 				table-layout: auto;
@@ -108,30 +124,66 @@ add_action( 'load-edit.php', static function () {
 		$page = max( 1, (int) $query->get( 'paged' ) );
 		$query->found_posts = count( $roots );
 		$query->max_num_pages = (int) ceil( $query->found_posts / $per_page );
-		$page_ids = array();
-		$child_selectors = array();
-		foreach ( array_slice( array_keys( $roots ), ( $page - 1 ) * $per_page, $per_page ) as $id ) {
-			$page_ids[] = $id;
-			foreach ( array_intersect_key( $targets, $children[ $id ] ?? array() ) as $lang => $order ) {
-				$child = $children[ $id ][ $lang ];
-				$page_ids[] = $child;
-				$child_selectors[] = '#post-' . (int) $child;
+		$page_ids = array_slice( array_keys( $roots ), ( $page - 1 ) * $per_page, $per_page );
+		$page_children = array_intersect_key( $children, array_flip( $page_ids ) );
+		$visible_ids = $page_ids;
+		foreach ( $page_children as $translations ) {
+			$visible_ids = array_merge( $visible_ids, array_values( $translations ) );
+		}
+		_prime_post_caches( $visible_ids );
+
+		if ( $page_children ) {
+			// WordPress runs this filter inside the primary cell, just before the row actions.
+			add_filter( 'post_row_actions', static function ( $actions, $post ) use ( $page_children, $targets ) {
+				if ( empty( $page_children[ $post->ID ] ) ) {
+					return $actions;
+				}
+
+				echo '<ul class="csvoprep-translations">';
+				foreach ( array_intersect_key( $targets, $page_children[ $post->ID ] ) as $lang => $order ) {
+					$id = $page_children[ $post->ID ][ $lang ];
+					$label = pll_get_post_language( $id, 'name' );
+					$title = get_post_field( 'post_title', $id, 'raw' );
+					$title = '' === $title ? __( '(no title)' ) : $title;
+					$url = get_edit_post_link( $id, 'raw' );
+					echo '<li><span class="language">' . esc_html( $label ) . '</span>';
+					if ( $url ) {
+						echo '<a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>';
+					} else {
+						echo esc_html( $title );
+					}
+					echo '</li>';
+				}
+				echo '</ul>';
+				return $actions;
+			}, 10, 2 );
+
+			add_action( 'admin_enqueue_scripts', static function () {
+				// Quick Edit replaces the entire parent row with HTML from a separate request.
+				wp_add_inline_script( 'inline-edit-post', <<<'JS'
+jQuery(function () {
+	const table = document.getElementById('the-list');
+	if (!table) return;
+	const translations = new Map();
+	for (const list of table.querySelectorAll('.csvoprep-translations')) {
+		translations.set(list.closest('tr').id, list);
+	}
+	new MutationObserver(function (changes) {
+		for (const change of changes) {
+			for (const row of change.addedNodes) {
+				const list = translations.get(row.id);
+				if (list && !row.contains(list)) {
+					row.querySelector('.column-title > strong')?.after(list);
+				}
 			}
 		}
-
-		if ( $child_selectors ) {
-			// Stable row IDs also cover rows replaced by WordPress Quick Edit.
-			add_action( 'admin_enqueue_scripts', static function () use ( $child_selectors ) {
-				$row = '.wp-list-table.posts :is(' . implode( ',', $child_selectors ) . ')';
-				wp_add_inline_style( 'list-tables', "
-					$row td, $row th, $row .row-actions, $row .post-state { font-size: 12px; }
-					$row .row-title { font-size: 13px !important; }
-					$row .column-title { padding-inline-start: 2.25rem; }
-				" );
+	}).observe(table, {childList: true});
+});
+JS
+				);
 			} );
 		}
 
-		_prime_post_caches( $page_ids );
 		return array_map( 'get_post', $page_ids );
 	}, 10, 2 );
 } );
