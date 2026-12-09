@@ -102,6 +102,9 @@ function admin_page() {
 	wp_enqueue_script( 'csvoprep-translation-import', plugins_url( 'import.js', __FILE__ ), array(), '1.0.0', true );
 	$articles = iterator_to_array( pending( $langs ) );
 	$batches = array_chunk( array_keys( $articles ), EXPORT_BATCH_SIZE );
+	if ( $articles ) {
+		wp_enqueue_script( 'csvoprep-translation-export', plugins_url( 'export.js', __FILE__ ), array(), '1.0.0', true );
+	}
 	?>
 	<h2>导出待翻译文章</h2>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -123,6 +126,28 @@ function admin_page() {
 		</select>
 		<?php submit_button( '下载 Excel', 'secondary', 'submit', false ); ?>
 	</form>
+	<?php if ( $articles ) : ?>
+		<details class="card">
+			<summary><strong>自选一批文章</strong></summary>
+			<form id="csvoprep-custom-export" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-limit="<?php echo EXPORT_BATCH_SIZE; ?>">
+				<input type="hidden" name="security" value="<?php echo esc_attr( wp_create_nonce( 'csvoprep_translate' ) ); ?>">
+				<input type="hidden" name="action" value="csvoprep_translate_export">
+				<input type="hidden" name="source" value="custom">
+				<p role="status"><?php echo esc_html( sprintf( '已选 0 / %d 篇', EXPORT_BATCH_SIZE ) ); ?></p>
+				<div class="wp-tab-panel" role="group" aria-label="待翻译文章">
+					<ul class="categorychecklist">
+						<?php foreach ( $articles as list( $post ) ) : ?>
+							<li><label><input type="checkbox" name="articles[]" value="<?php echo (int) $post->ID; ?>"> <?php echo esc_html( $post->post_title ); ?></label></li>
+						<?php endforeach; ?>
+					</ul>
+				</div>
+				<p>
+					<button type="submit" class="button">下载所选文章</button>
+					<button type="reset" class="button">清空选择</button>
+				</p>
+			</form>
+		</details>
+	<?php endif; ?>
 	<h2>导入译文草稿</h2>
 	<p>上传填好的 Excel 即可生成草稿。再次上传同一份文件，会同步已有草稿的分类和固定链接，保留已编辑的译文。已发布译文会跳过。</p>
 	<form id="csvoprep-import" enctype="multipart/form-data" method="post">
@@ -142,14 +167,19 @@ add_action( 'admin_post_csvoprep_translate_export', static function () {
 		if ( ! is_string( $source ) ) {
 			throw new RuntimeException( '请选择有效的导出范围。' );
 		}
-		if ( 0 === strpos( $source, 'batch:' ) ) {
-			$batch = substr( $source, strlen( 'batch:' ) );
-			$ids = explode( ',', $batch );
-			if ( count( $ids ) > EXPORT_BATCH_SIZE || ! preg_match( '/^[1-9][0-9]*(?:,[1-9][0-9]*)*$/D', $batch ) ) {
-				throw new RuntimeException( '请选择有效的导出批次。' );
+		$custom = 'custom' === $source;
+		if ( $custom || 0 === strpos( $source, 'batch:' ) ) {
+			$ids = $custom ? ( $_POST['articles'] ?? array() ) : explode( ',', substr( $source, strlen( 'batch:' ) ) );
+			if ( ! is_array( $ids ) || ! $ids || count( $ids ) > EXPORT_BATCH_SIZE ) {
+				throw new RuntimeException( sprintf( '请选择 1 至 %d 篇待翻译文章。', EXPORT_BATCH_SIZE ) );
+			}
+			foreach ( $ids as $id ) {
+				if ( ! is_string( $id ) || ! preg_match( '/^[1-9][0-9]*$/D', $id ) ) {
+					throw new RuntimeException( '请选择有效的待翻译文章。' );
+				}
 			}
 			$ids = wp_parse_id_list( $ids );
-			$filename .= '-batch-' . min( $ids ) . '-' . max( $ids );
+			$filename .= ( $custom ? '-selected-' : '-batch-' ) . min( $ids ) . '-' . max( $ids );
 		} elseif ( '0' === $source ) {
 			$ids = array();
 		} elseif ( ctype_digit( $source ) ) {
