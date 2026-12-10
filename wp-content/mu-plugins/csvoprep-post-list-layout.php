@@ -100,6 +100,18 @@ add_action( 'load-edit.php', static function () {
 	}
 	asort( $targets );
 
+	// Reserve the full (possibly wrapped) action line and follow only this post's checkbox.
+	add_action( 'admin_enqueue_scripts', static function () {
+		wp_add_inline_style( 'list-tables', '
+			#the-list tr.iedit:has(> .check-column input[name="post[]"]:enabled) > .column-primary > .row-actions {
+				position: static;
+			}
+			#the-list tr.iedit:has(> .check-column input[name="post[]"]:enabled:not(:checked)) > .column-primary > .row-actions {
+				visibility: hidden;
+			}
+		' );
+	} );
+
 	// Keep core's visibility, filters and sort order. Paginate families before loading post bodies.
 	add_filter( 'posts_clauses_request', static function ( $clauses, $query ) {
 		global $wpdb;
