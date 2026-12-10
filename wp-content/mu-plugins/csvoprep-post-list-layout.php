@@ -13,21 +13,35 @@ add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
 
 	wp_add_inline_style( 'list-tables', '
 		.wp-list-table.posts .csvoprep-translations {
-			margin: 4px 0 0;
-			padding-inline-start: 12px;
+			width: 100%;
+			margin-block-start: 4px;
 			border-inline-start: 1px solid #c3c4c7;
+			border-spacing: 0;
+			text-align: start;
+		}
+		.csvoprep-translations > tbody > tr.iedit > :not(.check-column, .column-title),
+		.csvoprep-translations > tr.iedit > :not(.check-column, .column-title) { display: none; }
+		.wp-list-table.posts .csvoprep-translations .check-column {
+			padding: 4px;
+			width: 20px;
+			vertical-align: top;
+		}
+		.wp-list-table.posts .csvoprep-translations .check-column input { margin: 0; }
+		.wp-list-table.posts .csvoprep-translations .column-title {
+			padding: 3px 0;
 			font-size: 12px;
-			font-weight: normal;
-			line-height: 1.5;
+			width: auto;
 			overflow-wrap: anywhere;
 		}
-		.wp-list-table.posts .csvoprep-translations li {
-			margin: 2px 0;
+		.wp-list-table.posts .csvoprep-translations .row-title {
+			font-size: 12px !important;
+			font-weight: normal;
 		}
-		.wp-list-table.posts .csvoprep-translations .language {
-			margin-inline-end: 0.5em;
-			color: #50575e;
-		}
+		.csvoprep-translations .language { margin-inline-end: .5em; color: #50575e; }
+		.wp-list-table.posts .csvoprep-translations .row-actions,
+		.wp-list-table.posts .csvoprep-translations .editinline { font-size: 12px; }
+		.wp-list-table.posts .csvoprep-translations .row-actions { position: static; }
+		.csvoprep-translations .toggle-row { display: none; }
 		@media screen and (min-width: 783px) {
 			.wp-list-table.posts {
 				table-layout: auto;
@@ -133,54 +147,29 @@ add_action( 'load-edit.php', static function () {
 		_prime_post_caches( $visible_ids );
 
 		if ( $page_children ) {
-			// WordPress runs this filter inside the primary cell, just before the row actions.
 			add_filter( 'post_row_actions', static function ( $actions, $post ) use ( $page_children, $targets ) {
+				global $wp_list_table;
 				if ( empty( $page_children[ $post->ID ] ) ) {
 					return $actions;
 				}
 
-				echo '<ul class="csvoprep-translations">';
+				$labels = array();
 				foreach ( array_intersect_key( $targets, $page_children[ $post->ID ] ) as $lang => $order ) {
 					$id = $page_children[ $post->ID ][ $lang ];
-					$label = pll_get_post_language( $id, 'name' );
-					$title = get_post_field( 'post_title', $id, 'raw' );
-					$title = '' === $title ? __( '(no title)' ) : $title;
-					$url = get_edit_post_link( $id, 'raw' );
-					echo '<li><span class="language">' . esc_html( $label ) . '</span>';
-					if ( $url ) {
-						echo '<a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>';
-					} else {
-						echo esc_html( $title );
-					}
-					echo '</li>';
+					$labels[ $id ] = pll_get_post_language( $id, 'name' );
 				}
-				echo '</ul>';
+				echo '<table class="csvoprep-translations" data-languages="' . esc_attr( wp_json_encode( $labels ) ) . '" aria-label="' . esc_attr( $post->post_title ) . '"><tbody>';
+				foreach ( array_keys( $labels ) as $id ) {
+					// Use the native row so capabilities, nonces, bulk selection and Quick Edit all target this translation.
+					$wp_list_table->single_row( get_post( $id ) );
+				}
+				echo '</tbody></table>';
+				setup_postdata( $post );
 				return $actions;
 			}, 10, 2 );
 
 			add_action( 'admin_enqueue_scripts', static function () {
-				// Quick Edit replaces the entire parent row with HTML from a separate request.
-				wp_add_inline_script( 'inline-edit-post', <<<'JS'
-jQuery(function () {
-	const table = document.getElementById('the-list');
-	if (!table) return;
-	const translations = new Map();
-	for (const list of table.querySelectorAll('.csvoprep-translations')) {
-		translations.set(list.closest('tr').id, list);
-	}
-	new MutationObserver(function (changes) {
-		for (const change of changes) {
-			for (const row of change.addedNodes) {
-				const list = translations.get(row.id);
-				if (list && !row.contains(list)) {
-					row.querySelector('.column-title > strong')?.after(list);
-				}
-			}
-		}
-	}).observe(table, {childList: true});
-});
-JS
-				);
+				wp_enqueue_script( 'csvoprep-translation-rows', plugins_url( 'csvoprep-translation-rows.js', __FILE__ ), array( 'inline-edit-post' ), '1.0', true );
 			} );
 		}
 
