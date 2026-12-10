@@ -100,14 +100,20 @@ add_action( 'load-edit.php', static function () {
 	}
 	asort( $targets );
 
-	// Reserve the full (possibly wrapped) action line and follow only this post's checkbox.
+	// A translation sits inside its source row, so hovering it also hovers the source.
 	add_action( 'admin_enqueue_scripts', static function () {
 		wp_add_inline_style( 'list-tables', '
-			#the-list tr.iedit:has(> .check-column input[name="post[]"]:enabled) > .column-primary > .row-actions {
+			#the-list tr.iedit > .column-primary > .row-actions {
 				position: static;
 			}
-			#the-list tr.iedit:has(> .check-column input[name="post[]"]:enabled:not(:checked)) > .column-primary > .row-actions {
-				visibility: hidden;
+			@media (hover: hover) {
+				#the-list tr.iedit > .column-primary > .row-actions {
+					visibility: hidden;
+				}
+				#the-list tr.iedit:hover:not(:has(tr:hover)) > .column-primary > .row-actions,
+				#the-list tr.iedit:has(:focus-visible):not(:has(tr :focus-visible)) > .column-primary > .row-actions {
+					visibility: visible;
+				}
 			}
 		' );
 	} );
