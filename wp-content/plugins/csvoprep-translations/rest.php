@@ -39,7 +39,8 @@ function import_workbook_page( $request ) {
 	foreach ( array_slice( $articles, $offset, (int) $request['limit'] ) as $article ) {
 		$result = array( 'source_post_id' => $article['id'] );
 		try {
-			$result['translations'] = import_article( $article );
+			// Clients of /translation-drafts explicitly request unpublished drafts.
+			$result['translations'] = import_article( $article, false );
 		} catch ( \RuntimeException $e ) {
 			$result['error'] = $e->getMessage();
 		}

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: CSVOPrep 文章翻译工作簿
- * Description: 导出待翻译文章，校验英文和台湾繁体译文，并创建关联草稿。
- * Version: 1.3.0
+ * Description: 导出待翻译文章，校验并发布关联的英文和台湾繁体译文。
+ * Version: 1.3.1
  * Requires at least: 6.9
  * Requires PHP: 7.4
  */
@@ -99,7 +99,7 @@ function admin_page() {
 		echo '<p>' . esc_html( $e->getMessage() ) . '</p></div>';
 		return;
 	}
-	wp_enqueue_script( 'csvoprep-translation-import', plugins_url( 'import.js', __FILE__ ), array(), '1.0.0', true );
+	wp_enqueue_script( 'csvoprep-translation-import', plugins_url( 'import.js', __FILE__ ), array(), '1.1.0', true );
 	$articles = iterator_to_array( pending( $langs ) );
 	$batches = array_chunk( array_keys( $articles ), EXPORT_BATCH_SIZE );
 	if ( $articles ) {
@@ -148,12 +148,12 @@ function admin_page() {
 			</form>
 		</details>
 	<?php endif; ?>
-	<h2>导入译文草稿</h2>
-	<p>上传填好的 Excel 即可生成草稿。再次上传同一份文件，会同步已有草稿的分类和固定链接，保留已编辑的译文。已发布译文会跳过。</p>
+	<h2>导入并发布译文</h2>
+	<p>上传填好的 Excel，校验通过后直接发布新译文。已有草稿只同步分类和固定链接，已发布的译文会跳过。</p>
 	<form id="csvoprep-import" enctype="multipart/form-data" method="post">
 		<?php wp_nonce_field( 'csvoprep_translate', 'security' ); ?>
 		<label>翻译工作簿 <input type="file" name="workbook" accept=".xlsx" required></label>
-		<?php submit_button( '校验并生成草稿', 'primary', 'submit', false ); ?>
+		<?php submit_button( '校验并发布译文', 'primary', 'submit', false ); ?>
 	</form>
 	<p id="csvoprep-status" role="status"></p><ul id="csvoprep-results"></ul></div>
 	<?php
@@ -250,10 +250,10 @@ function insert_linked_draft( $post, $lang, $fields ) {
 	return $id;
 }
 
-function save_draft( $post, $lang, $id, $fields = array(), $description = null ) {
+function save_translation( $post, $lang, $id, $fields = array(), $description = null, $publish = false ) {
 	global $wpdb, $permalink_manager_uris;
 	if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
-		throw new RuntimeException( '无法开始保存草稿。' );
+		throw new RuntimeException( '无法开始保存译文。' );
 	}
 	try {
 		// PM saves one option for the entire site. Refresh it after acquiring the lock.
@@ -281,8 +281,18 @@ function save_draft( $post, $lang, $id, $fields = array(), $description = null )
 			}
 			do_action( 'aioseo_insert_post', $id );
 		}
+		if ( $publish ) {
+			// Publish after the language, categories, permalink and SEO metadata are ready.
+			$updated = wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ), true );
+			if ( is_wp_error( $updated ) ) {
+				throw new RuntimeException( $updated->get_error_message() );
+			}
+			if ( ! $updated || 'publish' !== get_post_status( $id ) ) {
+				throw new RuntimeException( '译文未能发布，请重试。' );
+			}
+		}
 		if ( false === $wpdb->query( 'COMMIT' ) ) {
-			throw new RuntimeException( '保存草稿失败。' );
+			throw new RuntimeException( '保存译文失败。' );
 		}
 		return $id;
 	} catch ( \Throwable $e ) {
@@ -299,8 +309,11 @@ function save_draft( $post, $lang, $id, $fields = array(), $description = null )
 	}
 }
 
-function import_article( $group ) {
+function import_article( $group, $publish = true ) {
 	global $wpdb;
+	if ( $publish && ! current_user_can( get_post_type_object( 'post' )->cap->publish_posts ) ) {
+		throw new RuntimeException( '当前账号没有发布文章的权限。' );
+	}
 	$langs = languages();
 	$id = absint( $group['id'] ?? 0 );
 	if ( ! $id || ! current_user_can( 'edit_post', $id ) ) {
@@ -355,7 +368,7 @@ function import_article( $group ) {
 			$target = (int) pll_get_post( $id, $lang );
 			try {
 				if ( $target && 'draft' === get_post_status( $target ) ) {
-					save_draft( $post, $lang, $target );
+					save_translation( $post, $lang, $target );
 					$outcome = 'synced';
 					$message = "$label 已同步草稿 #$target 的分类和固定链接";
 				} elseif ( $target ) {
@@ -375,9 +388,9 @@ function import_article( $group ) {
 							$fields[ $field ] = localize_links( $fields[ $field ], $post, $lang );
 						}
 					}
-					$target = save_draft( $post, $lang, 0, $fields, $translated_seo );
-					$outcome = 'created';
-					$message = "$label 已创建草稿 #$target";
+					$target = save_translation( $post, $lang, 0, $fields, $translated_seo, $publish );
+					$outcome = $publish ? 'published' : 'created';
+					$message = $publish ? "$label 已发布 #$target" : "$label 已创建草稿 #$target";
 				}
 				$status[ $locale ] = array(
 					'outcome' => $outcome, 'message' => $message,

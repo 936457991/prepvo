@@ -37,7 +37,7 @@
 				results.append(item);
 				completed++;
 			}
-			status.textContent = `已检查 ${completed} 篇。草稿可在「文章」中预览，修正后可再次导入。`;
+			status.textContent = `已处理 ${completed} 篇，请查看下方的发布结果。`;
 		} catch (error) {
 			status.textContent = error.message;
 		} finally {
