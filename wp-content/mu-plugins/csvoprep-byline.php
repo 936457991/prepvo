@@ -39,6 +39,9 @@ add_action( 'wp', static function () {
 		}, 50 );
 	}
 	if ( is_singular( 'post' ) ) {
+		if ( is_single( 4016 ) && 'tw' === language() ) {
+			page_meta( get_post_field( 'post_title', 4016 ), 'Google SWE Intern 線上筆試的兩道陣列題，涵蓋成績分級、按章節閱讀、貪婪演算法與邊界測試。' );
+		}
 		add_filter( 'generate_post_date_output', static function () {
 			$published = get_the_date( 'Y-m-d' );
 			$updated   = get_the_modified_date( 'Y-m-d' );

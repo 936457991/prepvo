@@ -38,8 +38,61 @@ function home_copy( $lang ) {
 	return $copy[ $lang ];
 }
 
+function home_service_copy( $id ) {
+	$rows = array(
+		'04df542a' => array(
+			'OA 笔试辅导|按目标岗位选择限时练习|拆解输入约束和边界条件|复盘代码、复杂度和测试用例',
+			'OA 筆試輔導|依目標職缺安排計時練習|拆解輸入限制與邊界條件|檢討程式碼、複雜度與測試案例',
+			'OA practice|Timed exercises for your role|Input constraints and edge cases|Code, complexity and test review',
+		),
+		'1aa32bcf' => array(
+			'VO 模拟面试|按轮次模拟编程和技术追问|练习讲清项目决策与个人贡献|对照面试反馈制定练习计划',
+			'VO 模擬面試|依輪次模擬程式題與技術追問|練習說明專案決策與個人貢獻|依面試回饋安排後續練習',
+			'Mock interviews|Coding practice with follow-up questions|Explain decisions and project ownership|Plan your next steps with a coach',
+		),
+		'3ee3a811' => array(
+			'面试进阶辅导|梳理系统设计的需求与取舍|深入讨论项目难点|按目标职级练习技术表达',
+			'面試進階輔導|釐清系統設計的需求與取捨|深入討論專案難點|依目標職級練習技術表達',
+			'Advanced coaching|System design trade-offs|Project deep dives|Practice for your target level',
+		),
+		'335115d4' => array(
+			'首次咨询|首次免费语音咨询 30 分钟|说明目标岗位和当前进度|一起确定准备重点',
+			'首次諮詢|首次免費語音諮詢 30 分鐘|說明目標職缺和目前進度|一起決定準備重點',
+			'First consultation|Free 30-minute voice call|Discuss your role and timeline|Choose what to practice first',
+		),
+		'dcfdb50b' => array(
+			'按轮次准备|了解每轮目标|选择对应练习|复盘需要改进的环节',
+			'依輪次準備|了解每輪目標|選擇合適的練習|檢討需要改進的環節',
+			'Prepare by round|Identify each round’s goals|Choose a matching exercise|Review what to improve',
+		),
+		'f952711d' => array(
+			'认识导师|了解导师的项目经验|结合岗位选择练习方向|提前沟通时间与安排',
+			'認識導師|了解導師的專案經驗|依職缺選擇練習方向|提前討論時間與安排',
+			'Meet the team|Review coach experience|Pick a focus for your role|Confirm timing and scope',
+		),
+		'556bbf6d' => array(
+			'隐私与后续支持|简历可先移除联系方式|练习请使用脱敏案例|预约前确认后续支持范围',
+			'隱私與後續支援|履歷可先移除聯絡方式|練習請使用去識別化案例|預約前確認後續支援範圍',
+			'Privacy and support|Remove personal details from your résumé|Practice with anonymized examples|Confirm follow-up arrangements',
+		),
+	);
+	return isset( $rows[ $id ] ) ? explode( '|', local_text( ...$rows[ $id ] ) ) : array();
+}
+
 function home_blocks( $html, $block ) {
 	$id = $block['attrs']['uniqueId'] ?? '';
+	if ( $id && str_contains( $html, '<ul' ) ) {
+		$copy = home_service_copy( $id );
+		if ( $copy ) {
+			$title = array_shift( $copy );
+			$html = preg_replace( '~(<h3\b[^>]*>).*?(</h3>)~s', '$1' . esc_html( $title ) . '$2', $html, 1 );
+			$html = preg_replace_callback( '~(<ul\b[^>]*>)(.*?)(</ul>)~s', static function ( $match ) use ( $copy ) {
+				preg_match( '~<li\b[^>]*>[^<]*(?:USD|\$)[^<]*</li>~i', $match[2], $price );
+				return $match[1] . '<li>' . implode( '</li><li>', array_map( 'esc_html', $copy ) ) . '</li>' . ( $price[0] ?? '' ) . $match[3];
+			}, $html, 1 );
+			return $html;
+		}
+	}
 	// The last two panels have no tab controls and point to deleted media.
 	if ( in_array( $id, array( 'e9c90b20', '36de4168', 'bbe44f83' ), true ) ) {
 		return '';
@@ -86,7 +139,7 @@ function home_links( $html ) {
 		'3ee3a811' => 'price/#support',
 		'3c706259' => 'contact_us/',
 		'4c34f39e' => 'contact_us/',
-		'335115d4' => 'about_us/',
+		'335115d4' => 'contact_us/',
 	);
 	$links = new \WP_HTML_Tag_Processor( $html );
 	while ( $links->next_tag( 'A' ) ) {
@@ -109,6 +162,14 @@ function home_links( $html ) {
 	}
 
 	$html = $links->get_updated_html();
+	$html = preg_replace_callback( '~<p class="gb-text">\s*1,?000\+[^<]*</p>~', static function () {
+		$text = local_text(
+			'按类别查看评价和案例。个人经历仅供参考，实际招聘流程和结果因岗位而异。',
+			'依類別查看評價與案例。個人經驗僅供參考，實際流程與結果依職缺而異。',
+			'Browse feedback and examples by category. Hiring processes and outcomes vary by role.'
+		);
+		return '<p class="gb-text">' . esc_html( $text ) . '</p>';
+	}, $html );
 	// Translated copies still reference the former site's team portraits.
 	if ( str_contains( $html, 'https://csofferprep.com/wp-content/uploads/' ) ) {
 		$portraits = array(
@@ -201,6 +262,10 @@ add_action( 'wp', static function () {
 		page_meta( $titles[ $lang ], $descriptions[ $lang ] );
 		add_filter( 'the_content', static function ( $html ) {
 			$html = str_ireplace( 'ProgramHelp', 'CSVOPrep', $html );
+			if ( preg_match( '~<aside class="notice-box"[^>]*>.*?</aside>~s', $html, $notice ) ) {
+				$html = str_replace( $notice[0], '', $html ) . $notice[0];
+			}
+			$html = str_replace( array( '我门过硬', '再计算机视觉上' ), array( '我们过硬', '在计算机视觉上' ), $html );
 			$logo = wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' );
 			return $logo ? str_replace( content_url( 'uploads/2025/08/cropped-logo.png' ), esc_url( $logo ), $html ) : $html;
 		}, 20 );

@@ -151,6 +151,15 @@ function further_reading( $current ) {
 			'category__in' => wp_get_post_categories( $current->ID ),
 		) ) );
 	}
+	if ( ! $ids ) {
+		$ids = get_posts( array(
+			'post_type' => 'post', 'fields' => 'ids', 'has_password' => false, 'suppress_filters' => false,
+			'posts_per_page' => 3, 'post__not_in' => array( $current->ID ),
+		) );
+	}
+	if ( ! $ids ) {
+		return '';
+	}
 	$html = '<section class="cs-reading"><h2>' . local_text( '延伸阅读', '延伸閱讀', 'Related experiences' ) . '</h2><ul>';
 	foreach ( $ids as $id ) {
 		$html .= '<li><a href="' . esc_url( get_permalink( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a></li>';
