@@ -78,11 +78,11 @@ add_action( 'wp', static function () {
 
 	// For page-only releases, keep unrelated articles warm. If a site skipped
 	// the previous layout release, also refresh translated and paged URLs.
-	$version = '10';
+	$version = '11';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
-		if ( '10' === $version && '9' === $previous && has_action( 'litespeed_purge_post' ) ) {
-			foreach ( array( 987, 3928, 3931 ) as $id ) {
+		if ( '11' === $version && '10' === $previous && has_action( 'litespeed_purge_post' ) ) {
+			foreach ( array( 2756, 3891, 3893 ) as $id ) {
 				do_action( 'litespeed_purge_post', $id );
 			}
 		} else {

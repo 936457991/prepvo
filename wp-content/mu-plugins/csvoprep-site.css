@@ -68,6 +68,8 @@
 .home .gb-element-77cfd298 { padding-block: 44px 8px; }
 .home .gb-element-8420f9a6 { padding-top: 36px; }
 .home .gb-element-7fbf0c12 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Keep the intrinsic placeholder for lazy portraits inside the coach grid. */
+.home .gb-element-cc72d6c3 :is(a, div) { min-width: 0; }
 .home .gb-element-0fe52152 { background: #eef4fd; padding-block: 28px; }
 .home .gb-element-93badf17 { background: transparent; color: #182b4e; padding: 12px 20px; }
 .home .gb-element-93badf17 :is(h2, p) { color: inherit; }
