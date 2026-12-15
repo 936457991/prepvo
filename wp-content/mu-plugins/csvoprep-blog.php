@@ -1,33 +1,47 @@
 <?php
 /**
  * Plugin Name: CSVOPrep blog layout
- * Description: Keeps the Chinese case list readable across desktop, tablet and phone widths.
+ * Description: Keeps the multilingual case list readable across desktop, tablet and phone widths.
  */
+
+namespace CSVOPrep\Site;
 
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'wp', static function () {
-	if ( ! is_page( 2907 ) ) {
+	if ( ! translated_page( 2907 ) ) {
 		return;
 	}
 
-	// LiteSpeed's guest CSS drops the GeneratePress dropdown rules on this page.
-	if ( ! defined( 'LITESPEED_NO_PAGEOPTM' ) ) {
-		define( 'LITESPEED_NO_PAGEOPTM', true );
-	}
+	$lang = language();
+	$titles = array( 'zh' => '案例分享', 'tw' => '案例分享', 'en' => 'Interview Experiences' );
+	$descriptions = array(
+		'zh' => '浏览海外科技公司的笔试和面试经验，了解 OA 题型、技术面试流程、编程与系统设计的准备方法。',
+		'tw' => '瀏覽海外科技公司的筆試與面試心得，了解 OA 題型、技術面試流程、程式設計與系統設計的準備方法。',
+		'en' => 'Explore online assessments and interview experiences at technology companies, including coding rounds, system design and practical preparation tips.',
+	);
+	page_meta( $titles[ $lang ], $descriptions[ $lang ] );
+	add_filter( 'generate_show_title', '__return_true', 30 );
 
-	// Invalidate cached variants of this list once when its layout changes.
-	if ( has_action( 'litespeed_purge_url' ) && update_option( 'csvoprep_blog_layout_version', '1', false ) ) {
-		do_action( 'litespeed_purge_url', get_permalink( 2907 ) );
-	}
-
-	add_filter( 'generate_mobile_menu_media_query', static function () {
-		return '(max-width: 1024px)';
+	add_filter( 'the_content', static function ( $html ) use ( $lang ) {
+		if ( ! str_contains( $html, 'id="latest-article"' ) ) {
+			return $html;
+		}
+		$labels = array(
+			'zh' => array( '阅读更多', '上一页', '下一页' ),
+			'tw' => array( '閱讀更多', '上一頁', '下一頁' ),
+			'en' => array( 'Read more', 'Previous', 'Next' ),
+		);
+		return str_replace(
+			array( '>阅读更多</a>', '>Previous</a>', '>Next</a>' ),
+			array_map( static fn( $label ) => '>' . $label . '</a>', $labels[ $lang ] ),
+			$html
+		);
 	}, 20 );
 
 	// GenerateBlocks sets both filters at priority 100 for each card.
-	add_filter( 'excerpt_length', static function () {
-		return 55;
+	add_filter( 'excerpt_length', static function () use ( $lang ) {
+		return 'en' === $lang ? 24 : 55;
 	}, 110 );
 	add_filter( 'excerpt_more', static function () {
 		return '…';
@@ -41,7 +55,9 @@ add_action( 'wp', static function () {
 
 	add_action( 'wp_enqueue_scripts', static function () {
 		wp_add_inline_style( 'generate-style', '
-			.wp-block-search__label.screen-reader-text { width: 1px; }
+			.inside-article > .entry-header { padding: 22px 20px 0; }
+			.inside-article > .entry-header .entry-title { font-size: clamp(24px, 3vw, 32px); }
+			.inside-article > .entry-content { margin-top: 0; }
 			#latest-article .gb-element-733c2acb { padding-block: 24px 36px; }
 			#latest-article .gb-loop-item {
 				display: flex;
@@ -65,10 +81,6 @@ add_action( 'wp', static function () {
 			@media (max-width: 600px) {
 				#latest-article .gb-query-loop-pagination :is(.page-numbers, .gb-text) { padding: 10px; }
 				#latest-article .gb-element-733c2acb { padding: 16px; }
-			}
-			@media (max-width: 360px) {
-				#site-navigation .navigation-branding .main-title { font-size: 18px; }
-				#site-navigation .menu-toggle { padding-inline: 10px; }
 			}
 		' );
 	}, 20 );

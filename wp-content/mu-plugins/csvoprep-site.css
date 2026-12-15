@@ -1,0 +1,74 @@
+/* Give the hidden search label precedence over the block's full-width label. */
+.wp-block-search__label.screen-reader-text { width: 1px; }
+.site-content :is(.content-area, .sidebar) { min-width: 0; }
+.inside-right-sidebar { overflow-wrap: anywhere; }
+.main-navigation .navigation-branding .main-title { white-space: nowrap; }
+
+@media (max-width: 380px) {
+	#site-navigation .navigation-branding .main-title { font-size: 18px; }
+	#site-navigation .menu-toggle { padding-inline: 10px; }
+	#site-navigation .menu-bar-item > a { padding-inline: 8px; }
+}
+
+/* The front pages share the same GenerateBlocks template in all three languages. */
+.home .gb-element-0639ac5f {
+	background: radial-gradient(ellipse at 95% 0%, #30376e, transparent 70%), #131d34;
+}
+.home .gb-element-9eda365a { padding-block: clamp(36px, 5vw, 72px); }
+.home .gb-text-193bb6ca {
+	margin-bottom: 18px;
+	color: #c3d8ff;
+	font-size: clamp(15px, 1.4vw, 19px);
+	line-height: 1.5;
+}
+.home .gb-text-e24a13ba {
+	color: white;
+	font-size: clamp(28px, 4vw, 46px);
+	letter-spacing: normal;
+	line-height: 1.3;
+	margin-bottom: 20px;
+	text-wrap: balance;
+}
+.home .gb-text-169e8bed {
+	color: #e4ecfc;
+	max-width: 48em;
+	line-height: 1.75;
+	margin-bottom: 24px;
+}
+.home .gb-element-9eda365a .wp-block-button,
+.home .gb-element-77cfd298 .wp-block-button { width: auto; }
+.home .wp-block-buttons .wp-block-button__link {
+	padding: 12px 26px;
+	min-width: 156px;
+	font-size: 16px;
+}
+.home .gb-element-77cfd298 { padding-block: 44px 8px; }
+.home .gb-element-8420f9a6 { padding-top: 36px; }
+.home .gb-element-7fbf0c12 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home .gb-element-0fe52152 { background: #eef4fd; padding-block: 28px; }
+.home .gb-element-93badf17 { background: transparent; color: #182b4e; padding: 12px 20px; }
+.home .gb-element-93badf17 :is(h2, p) { color: inherit; }
+.home .gb-element-93badf17 p:last-child { margin: 0; }
+.home .gb-text-20281697 { max-width: 100%; }
+.home .gb-tabs__menu-6aae225b { flex-wrap: wrap; gap: 10px; }
+.home .gb-tabs__menu-6aae225b [role="tab"]:is(:focus-visible, :hover) { color: white; background: #145ba8; }
+.home .gb-element-38c69647 { margin-inline: auto; }
+.home .entry-content { overflow-wrap: anywhere; }
+.gb-element-084a3b6e { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gb-element-084a3b6e img { max-width: min(100%, 220px); height: auto; }
+.gb-element-13da7ed5 { padding-left: 0; }
+.contact-wrapper .contact-item { min-width: 0; }
+.contact-wrapper .contact-title a, .gb-element-b12f2b12 a { text-decoration: underline; }
+@media (min-width: 768px) and (max-width: 1024px) {
+	.home .gb-element-644ba81e, .home .gb-element-cc72d6c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+	.home .gb-element-7fbf0c12, .gb-element-084a3b6e { grid-template-columns: minmax(0, 1fr); }
+	.home .entry-content h2 { font-size: 25px; line-height: 1.35; }
+	.home .gb-element-9eda365a { padding-block: 32px; }
+	.home .gb-element-38c69647 { padding: 24px 14px; }
+	.home .gb-tabs__menu-6aae225b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+	.home .gb-tabs__menu-6aae225b [role="tab"] { padding: 10px 4px; text-align: center; white-space: normal; }
+	.gb-element-13da7ed5 { text-align: center; }
+	.gb-element-13da7ed5 .wp-block-navigation__container { align-items: center; }
+}

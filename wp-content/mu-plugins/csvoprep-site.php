@@ -1,0 +1,76 @@
+<?php
+/**
+ * Plugin Name: CSVOPrep GeneratePress frontend
+ * Description: Shared navigation, responsive layout and localized page metadata.
+ */
+
+namespace CSVOPrep\Site;
+
+defined( 'ABSPATH' ) || exit;
+
+function language() {
+	$locale = function_exists( 'pll_current_language' ) ? pll_current_language( 'locale' ) : get_locale();
+	return 'zh_TW' === $locale ? 'tw' : ( str_starts_with( (string) $locale, 'en' ) ? 'en' : 'zh' );
+}
+
+function translated_page( $source_id ) {
+	if ( ! is_page() ) {
+		return false;
+	}
+
+	$id = function_exists( 'pll_get_post' ) ? pll_get_post( $source_id ) : $source_id;
+	return is_page( $id ?: $source_id );
+}
+
+function page_meta( $title, $description ) {
+	add_filter( 'aioseo_title', static function () use ( $title ) {
+		return $title . ' - CSVOPrep';
+	} );
+	add_filter( 'aioseo_description', static function () use ( $description ) {
+		return $description;
+	} );
+	add_filter( 'the_title', static function ( $current, $id = 0 ) use ( $title ) {
+		return get_queried_object_id() === (int) $id ? $title : $current;
+	}, 20, 2 );
+
+	foreach ( array( 'aioseo_facebook_tags' => 'og:', 'aioseo_twitter_tags' => 'twitter:' ) as $hook => $prefix ) {
+		add_filter( $hook, static function ( $tags ) use ( $prefix, $title, $description ) {
+			$tags[ $prefix . 'title' ]       = $title . ' - CSVOPrep';
+			$tags[ $prefix . 'description' ] = $description;
+			return $tags;
+		} );
+	}
+}
+
+add_action( 'wp', static function () {
+	if ( is_admin() || is_feed() || is_embed() || wp_is_json_request() ) {
+		return;
+	}
+
+	// Guest UCSS strips GeneratePress submenu positioning. Keep page caching and image optimization.
+	if ( ! defined( 'LITESPEED_NO_PAGEOPTM' ) ) {
+		define( 'LITESPEED_NO_PAGEOPTM', true );
+	}
+	add_filter( 'litespeed_media_lazy_img_cls_excludes', static function ( $classes ) {
+		$classes[] = 'is-logo-image';
+		return $classes;
+	} );
+
+	add_filter( 'generate_mobile_menu_media_query', static function () {
+		return '(max-width: 1024px)';
+	}, 20 );
+
+	add_action( 'wp_enqueue_scripts', static function () {
+		wp_enqueue_style(
+			'csvoprep-site',
+			plugins_url( 'csvoprep-site.css', __FILE__ ),
+			array( 'generate-style' ),
+			filemtime( __DIR__ . '/csvoprep-site.css' )
+		);
+	}, 25 );
+
+	// Expire the affected public HTML once per release, including translated and paged URLs.
+	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '1', false ) ) {
+		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
+	}
+} );
