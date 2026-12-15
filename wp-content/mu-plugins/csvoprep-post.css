@@ -1,0 +1,315 @@
+/* Loaded only on single posts. */
+.site-content {
+	--post-line: #e0e6ed;
+	--post-tint: #f5f7fa;
+	--post-muted: #53657a;
+	--post-gap: 0.85em;
+}
+
+.separate-containers:not(.full-width-content, .contained-content) .site-main > article > .inside-article {
+	padding-block: 28px;
+}
+
+.inside-article > .wp-block-breadcrumbs {
+	font-size: 0.875rem;
+	margin-bottom: 0.65rem;
+}
+
+.entry-header > h1.entry-title {
+	font-size: clamp(20px, 2.3vw, 28px);
+	line-height: 1.35;
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
+.inside-article .entry-meta,
+.entry-header .gb-element-3c675ca9 {
+	font-size: 0.85rem;
+	line-height: 1.6;
+	color: var(--post-muted);
+	overflow-wrap: anywhere;
+}
+
+/* Suppress duplicate GenerateBlocks metadata only when the theme supplies it. */
+.entry-meta:has(.byline .author-name) + .gb-element-3c675ca9 > :is(.gb-text-e10c557c, .wp-block-post-author-name),
+.entry-meta:has(.byline .author-name):has(.published):not(:has(.updated)) + .gb-element-3c675ca9,
+.entry-header > p:empty {
+	display: none;
+}
+
+.entry-header .gb-element-3c675ca9 {
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25em 0.4em;
+	margin-top: 0.5em;
+}
+
+.gb-element-3c675ca9 > .border-height {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-size: inherit;
+	color: inherit;
+}
+
+.inside-article > .entry-content {
+	line-height: 1.7;
+	overflow-wrap: anywhere;
+}
+
+.entry-header + .entry-content {
+	border-top: 1px solid var(--post-line);
+	margin-top: 1em;
+	padding-top: 1.15em;
+}
+
+/* Leave room for the sticky navigation when following a section link. */
+.entry-content > :is(h2, h3, h4, h5, h6):where(:not([class]), .wp-block-heading) {
+	margin-block: 1.35em 0.55em;
+	font-weight: 600;
+	line-height: 1.4;
+	scroll-margin-top: 5rem;
+}
+
+.entry-content > h2:where(:not([class]), .wp-block-heading) { font-size: clamp(1.25rem, 2vw, 1.5rem); }
+.entry-content > h3:where(:not([class]), .wp-block-heading) { font-size: clamp(1.125rem, 1.7vw, 1.25rem); }
+.entry-content > :is(h4, h5, h6):where(:not([class]), .wp-block-heading) { font-size: 1em; }
+.entry-content > :is(h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+.entry-content > :is(h2, h3, h4, h5) + :is(h3, h4, h5, h6) { margin-top: 0.65em; }
+
+.entry-content > :is(p, ol, ul, pre, table, .wp-block-table, .wp-block-image):not(:last-child) {
+	margin-bottom: var(--post-gap);
+}
+
+.entry-content > :is(ol, ul):where(:not([class]), .wp-block-list:not(.has-background)) {
+	margin-inline-start: 1.5em;
+	padding-inline-start: 0;
+}
+
+.entry-content > :is(ol, ul) li + li {
+	margin-top: 0.3em;
+}
+
+.entry-content :where(p, li) > a:not([class]) {
+	color: #185faa;
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+.inside-article a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+.entry-content > hr {
+	margin-block: 1.5em;
+}
+
+.entry-content blockquote:where(:not([class]), .wp-block-quote:not(.is-large, [class*="is-style-"])) {
+	margin: 0 0 var(--post-gap);
+	padding: 0.5em 0.85em;
+	border-inline-start: 3px solid #b7c6da;
+	background-color: var(--post-tint);
+	font-size: 0.95em;
+	font-style: normal;
+	line-height: 1.6;
+}
+
+.entry-content blockquote > p:not(:last-child) {
+	margin-bottom: 0.5em;
+}
+
+.entry-content > .wp-block-image > figure {
+	margin-block: 0;
+}
+
+.entry-content :is(figcaption, .wp-caption-text) {
+	margin-block: 0.5em 0;
+	color: var(--post-muted);
+	font-size: 0.825rem;
+	line-height: 1.5;
+	text-align: center;
+}
+
+.entry-content :is(pre, code) {
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.entry-content :where(p, li, td) > code {
+	padding: 0.12em 0.32em;
+	border-radius: 4px;
+	background: var(--post-tint);
+	font-size: 0.9em;
+}
+
+.entry-content pre {
+	padding: 1em;
+	border: 1px solid var(--post-line);
+	border-radius: 6px;
+	background-color: var(--post-tint);
+	font-size: 0.875rem;
+	line-height: 1.6;
+	tab-size: 4;
+}
+
+.entry-content pre > code {
+	font: inherit;
+	white-space: pre;
+	overflow-wrap: normal;
+}
+
+/* GeneratePress scrolls pre, and WordPress scrolls table blocks. Classic tables need their own scroll area. */
+.entry-content > table {
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.entry-content table {
+	font-size: 0.9375rem;
+	line-height: 1.55;
+}
+
+.entry-content :is(th, td) {
+	border-color: var(--post-line);
+	padding: 0.55em 0.75em;
+}
+
+.entry-content th:not(.has-background) {
+	background-color: var(--post-tint);
+}
+
+.entry-content .wp-block-table :is(thead, tfoot) {
+	border-color: var(--post-line);
+	border-width: 1px;
+}
+
+.entry-meta .tags-links a {
+	display: inline-block;
+	max-width: 100%;
+	margin-block: 0.2em;
+	padding: 0.12em 0.55em;
+	border-radius: 4px;
+	background: var(--post-tint);
+	text-decoration: none;
+}
+
+.site-main .post-navigation {
+	margin-top: 1.25em;
+	padding-top: 1em;
+	border-top: 1px solid var(--post-line);
+}
+
+.post-navigation .nav-previous + .nav-next {
+	margin-top: 0.6em;
+}
+
+/* Existing GenerateBlocks search, contact and related-post panels. */
+.inside-right-sidebar > :is(.gb-element-ca749091, .gb-element-6f418cf9),
+.inside-article > .gb-element-ad2f16b5 {
+	padding: clamp(16px, 1.6vw, 22px);
+	border: 1px solid var(--post-line);
+	border-radius: 8px;
+	box-shadow: none;
+}
+
+.inside-right-sidebar > :is(.gb-element-ca749091, .gb-element-6f418cf9) {
+	margin-bottom: 18px;
+}
+
+.inside-right-sidebar .gb-element-6f418cf9 > h3 {
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.4;
+	margin-bottom: 0.85em;
+}
+
+.inside-right-sidebar .gb-element-6f418cf9 > p {
+	font-size: 0.9375rem;
+	line-height: 1.55;
+	margin-bottom: 0.7em;
+}
+
+.inside-right-sidebar .gb-element-6f418cf9 > :last-child { margin-bottom: 0; }
+
+.gb-element-ad2f16b5 > h2 {
+	font-size: 1.25rem;
+	font-weight: 600;
+	margin-bottom: 0.8em;
+}
+
+.gb-element-ad2f16b5 .gb-loop-item {
+	transition-property: transform;
+}
+
+.gb-element-ad2f16b5 .gb-loop-item img {
+	display: block;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	object-fit: contain;
+}
+
+.gb-element-ad2f16b5 .gb-loop-item > p {
+	margin-block: 0.5em 0;
+	font-size: 1rem;
+	overflow-wrap: anywhere;
+}
+
+.gb-element-ad2f16b5 .gb-loop-item > p a {
+	color: #185faa;
+}
+
+@media (max-width: 1024px) {
+	.gb-element-ad2f16b5 .gb-looper-0fdf0d01 {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 0;
+	}
+
+	.gb-element-ad2f16b5 .gb-loop-item {
+		display: grid;
+		grid-template-columns: 28% minmax(0, 1fr);
+		align-items: center;
+		gap: 12px;
+		border-radius: 0;
+	}
+
+	.gb-element-ad2f16b5 .gb-loop-item + .gb-loop-item {
+		border-top: 1px solid var(--post-line);
+		margin-top: 12px;
+		padding-top: 12px;
+	}
+
+	.gb-element-ad2f16b5 .gb-loop-item > p {
+		margin: 0;
+		font-size: 0.9375rem;
+	}
+}
+
+@media (max-width: 768px) {
+	.entry-header > h1.entry-title {
+		font-size: clamp(17px, 5.3vw, 22px);
+	}
+
+	.inside-article > .entry-content {
+		font-size: 16px;
+		line-height: 1.6;
+	}
+
+	/* GeneratePress calculates wide block offsets from the outer padding. */
+	.single-post:not(.full-width-content, .contained-content) {
+		--post-gutter: 18px;
+	}
+
+	.single-post.separate-containers:not(.full-width-content, .contained-content) .site-main > article > .inside-article,
+	.single-post.one-container:not(.full-width-content, .contained-content) .site-content {
+		padding: 22px var(--post-gutter);
+	}
+
+	.single-post:not(.full-width-content, .contained-content) .entry-content > .alignwide,
+	.single-post:not(.full-width-content, .contained-content, .no-sidebar) .entry-content > .alignfull {
+		margin-left: calc(-1 * var(--post-gutter));
+		width: calc(100% + 2 * var(--post-gutter));
+		max-width: calc(100% + 2 * var(--post-gutter));
+	}
+}
