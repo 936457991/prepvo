@@ -31,7 +31,8 @@
 }
 .home .gb-text-169e8bed {
 	color: #e4ecfc;
-	max-width: 48em;
+	max-width: 52em;
+	text-wrap: balance;
 	line-height: 1.75;
 	margin-bottom: 24px;
 }

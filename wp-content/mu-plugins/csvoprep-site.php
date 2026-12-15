@@ -57,7 +57,7 @@ add_action( 'wp', static function () {
 	} );
 
 	add_filter( 'generate_mobile_menu_media_query', static function () {
-		return '(max-width: 1024px)';
+		return '(max-width: 1100px)';
 	}, 20 );
 
 	add_action( 'wp_enqueue_scripts', static function () {
@@ -70,7 +70,7 @@ add_action( 'wp', static function () {
 	}, 25 );
 
 	// Expire the affected public HTML once per release, including translated and paged URLs.
-	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '2', false ) ) {
+	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '3', false ) ) {
 		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
 	}
 } );

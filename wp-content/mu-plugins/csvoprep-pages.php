@@ -108,8 +108,24 @@ function home_links( $html ) {
 		}
 	}
 
+	$html = $links->get_updated_html();
+	// Translated copies still reference the former site's team portraits.
+	if ( str_contains( $html, 'https://csofferprep.com/wp-content/uploads/' ) ) {
+		$portraits = array(
+			'2025/10/WechatIMG9866.png' => 3901,
+			'2025/08/WechatIMG7956.png' => 3902,
+			'2025/08/WechatIMG7954.png' => 3903,
+		);
+		foreach ( $portraits as $path => $id ) {
+			$url = wp_get_attachment_image_url( $id, 'medium' );
+			if ( $url ) {
+				$html = str_replace( 'https://csofferprep.com/wp-content/uploads/' . $path, esc_url( $url ), $html );
+			}
+		}
+	}
+
 	// Only replace the outdated amounts so future edits to the cards take precedence.
-	return strtr( $links->get_updated_html(), array(
+	return strtr( $html, array(
 		'199 USD起' => '300 USD', '299 USD起' => '300 USD 起', '499 USD起' => '500 USD 起',
 		'199 USD 起' => '300 USD', '299 USD 起' => '300 USD 起', '499 USD 起' => '500 USD 起',
 		'Starting at $199 USD' => '$300 USD', 'Starting at $299 USD' => 'Starting at $300 USD',
@@ -183,7 +199,11 @@ add_action( 'wp', static function () {
 			'en' => 'Meet the CSVOPrep team and learn how our mentors help candidates prepare for coding assessments and technical interviews.',
 		);
 		page_meta( $titles[ $lang ], $descriptions[ $lang ] );
-		add_filter( 'the_content', static fn( $html ) => str_ireplace( 'ProgramHelp', 'CSVOPrep', $html ), 20 );
+		add_filter( 'the_content', static function ( $html ) {
+			$html = str_ireplace( 'ProgramHelp', 'CSVOPrep', $html );
+			$logo = wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' );
+			return $logo ? str_replace( content_url( 'uploads/2025/08/cropped-logo.png' ), esc_url( $logo ), $html ) : $html;
+		}, 20 );
 	} elseif ( translated_page( 22 ) ) {
 		add_filter( 'the_content', static function ( $html ) {
 			$headings = new \WP_HTML_Tag_Processor( $html );
