@@ -200,18 +200,13 @@ add_action( 'load-edit.php', static function () {
 				if ( $hierarchical ) {
 					_prime_post_caches( array_keys( $labels ) );
 				}
-				if ( 'page' === $post->post_type ) {
-					echo '<details class="csvoprep-page-translations"><summary>' . esc_html( implode( ' · ', $labels ) ) . '</summary>';
-				}
+				echo '<details class="csvoprep-page-translations"><summary>' . esc_html( implode( ' · ', $labels ) ) . '</summary>';
 				echo '<table class="csvoprep-translations" data-languages="' . esc_attr( wp_json_encode( $labels ) ) . '" aria-label="' . esc_attr( $post->post_title ) . '"><tbody>';
 				foreach ( array_keys( $labels ) as $id ) {
 					// Use the native row so capabilities, nonces, bulk selection and Quick Edit all target this translation.
 					$wp_list_table->single_row( get_post( $id ) );
 				}
-				echo '</tbody></table>';
-				if ( 'page' === $post->post_type ) {
-					echo '</details>';
-				}
+				echo '</tbody></table></details>';
 				setup_postdata( $post );
 				return $actions;
 			}, 10, 2 );
