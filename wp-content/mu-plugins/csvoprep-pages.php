@@ -169,7 +169,10 @@ function home_links( $html ) {
 		}
 	}
 
-	$html = $links->get_updated_html();
+	return home_legacy_text( $links->get_updated_html() );
+}
+
+function home_legacy_text( $html ) {
 	$html = preg_replace_callback( '~<p class="gb-text">\s*1,?000\+[^<]*</p>~', static function () {
 		$text = local_text(
 			'按类别查看评价和案例。个人经历仅供参考，实际招聘流程和结果因岗位而异。',
@@ -304,3 +307,142 @@ add_action( 'wp', static function () {
 		}, 20 );
 	}
 } );
+
+// Deployment only. Retire after verifying all three saved pages and AIOSEO records.
+function editable_home_blocks( &$blocks, $copy, $home, &$counts, $card = array() ) {
+	$fields = array(
+		'e24a13ba' => 'title', '169e8bed' => 'intro', '87ab5dab' => 'scope',
+		'ee938c30' => 'detail', 'f2f3f905' => 'team',
+	);
+	$destinations = array(
+		'04df542a' => 'price/#oa', '1aa32bcf' => 'price/#vo', '3ee3a811' => 'price/#support',
+		'3c706259' => 'contact_us/', '4c34f39e' => 'contact_us/', '335115d4' => 'contact_us/',
+		'0d2725ff' => 'about_us/', '5e4c89d8' => 'about_us/', '83eea067' => 'about_us/', '1cf72096' => 'about_us/',
+	);
+	foreach ( $blocks as &$block ) {
+		$id = $block['attrs']['uniqueId'] ?? '';
+		$items = home_service_copy( $id );
+		if ( in_array( $id, array( 'e9c90b20', '36de4168', 'bbe44f83' ), true ) ) {
+			// Leave the parent's innerContent slots intact when dropping the unused panels and duplicate.
+			$block = array( 'blockName' => null, 'attrs' => array(), 'innerBlocks' => array(), 'innerContent' => array() );
+			continue;
+		}
+		if ( 'core/list' === $block['blockName'] && $card ) {
+			$lines = array_slice( $card, 1 );
+			if ( preg_match( '~<li>([^<]*(?:USD|\$)[^<]*)</li>~i', serialize_block( $block ), $price ) ) {
+				$lines[] = $price[1];
+				++$counts['prices'];
+			}
+			// Keep the original list styles and generate native, individually editable list items.
+			$html = '';
+			foreach ( $lines as $line ) {
+				$html .= '<!-- wp:list-item --><li>' . esc_html( $line ) . '</li><!-- /wp:list-item -->';
+			}
+			$markup = preg_replace_callback( '~(<ul\b[^>]*>).*?(</ul>)~s', static fn( $m ) => $m[1] . $html . $m[2], serialize_block( $block ), 1, $n );
+			$block = parse_blocks( $markup )[0];
+			$counts['lists'] += $n;
+			continue;
+		}
+		foreach ( $block['innerContent'] as &$part ) {
+			if ( ! is_string( $part ) ) {
+				continue;
+			}
+			if ( isset( $fields[ $id ] ) || ( $card && str_contains( $part, '<h3' ) ) ) {
+				$value = isset( $fields[ $id ] ) ? $copy[ $fields[ $id ] ] : $card[0];
+				$part = preg_replace_callback( '~(<(h[123]|p)\b[^>]*>).*?(</\2>)~s', static fn( $m ) => $m[1] . esc_html( $value ) . $m[3], $part, 1, $n );
+				$counts['texts'] += $n;
+			}
+			if ( str_contains( $part, 'href="#"' ) && ( isset( $destinations[ $id ] ) || $items ) ) {
+				if ( isset( $destinations[ $id ] ) ) {
+					$url = $home . $destinations[ $id ];
+					$block['attrs']['htmlAttributes']['href'] = $url;
+					$part = str_replace( 'href="#"', 'href="' . esc_url( $url ) . '"', $part );
+				} else {
+					unset( $block['attrs']['htmlAttributes']['href'] );
+					if ( empty( $block['attrs']['htmlAttributes'] ) ) {
+						unset( $block['attrs']['htmlAttributes'] );
+					}
+					$part = str_replace( ' href="#"', '', $part );
+				}
+			}
+			if ( 'generateblocks/media' === $block['blockName'] ) {
+				foreach ( array( 'WechatIMG9866.png' => 3901, 'WechatIMG7956.png' => 3902, 'WechatIMG7954.png' => 3903 ) as $name => $media_id ) {
+					$src = $block['attrs']['htmlAttributes']['src'] ?? '';
+					if ( str_ends_with( $src, $name ) && str_contains( $src, 'csofferprep.com/' ) ) {
+						$url = wp_get_attachment_image_url( $media_id, 'medium' );
+						if ( $url ) {
+							$block['attrs']['mediaId'] = $media_id;
+							$block['attrs']['htmlAttributes']['src'] = $url;
+							$part = str_replace( $src, $url, $part );
+						}
+					}
+				}
+			}
+		}
+		unset( $part );
+		editable_home_blocks( $block['innerBlocks'], $copy, $home, $counts, $items ?: $card );
+	}
+}
+
+function editable_home_markup( $source, $copy, $home ) {
+	$blocks = parse_blocks( $source );
+	$counts = array( 'texts' => 0, 'lists' => 0, 'prices' => 0 );
+	editable_home_blocks( $blocks, $copy, $home, $counts );
+	if ( array( 'texts' => 12, 'lists' => 7, 'prices' => 3 ) !== $counts ) {
+		return false;
+	}
+	$content = str_replace( $home . 'contact/', $home . 'contact_us/', serialize_blocks( $blocks ) );
+	$content = home_legacy_text( $content );
+	if ( ! str_contains( $content, $copy['title'] ) || ! str_contains( $content, $copy['intro'] ) ||
+		substr_count( $content, '<!-- wp:' ) !== substr_count( $content, '<!-- /wp:' ) + substr_count( $content, ' /-->' ) ) {
+		return false;
+	}
+	return $content;
+}
+
+add_action( 'wp', static function () {
+	global $wpdb;
+	if ( is_admin() || ! is_front_page() || is_preview() || is_feed() || wp_is_json_request() ||
+		'csvoprep.com' !== wp_parse_url( site_url(), PHP_URL_HOST ) || ! class_exists( \AIOSEO\Plugin\Common\Models\Post::class ) ) {
+		return;
+	}
+	$expected = array(
+		2756 => array( 'zh', '2026-12-06 19:29:39' ),
+		3891 => array( 'en', '2026-12-06 19:49:20' ),
+		3893 => array( 'tw', '2026-12-06 18:47:08' ),
+	);
+	$id = get_queried_object_id();
+	$key = 'csvoprep_original_home_v1_' . $id;
+	$page = get_post( $id );
+	if ( ! isset( $expected[ $id ] ) || $expected[ $id ] !== array( language(), $page->post_modified ) ||
+		'page' !== $page->post_type || 'publish' !== $page->post_status || get_option( $key ) ) {
+		return;
+	}
+	$copy = home_copy( language() );
+	$content = editable_home_markup( $page->post_content, $copy, trailingslashit( pll_home_url() ) );
+	if ( ! $content ) {
+		return;
+	}
+	$meta = \AIOSEO\Plugin\Common\Models\Post::getPost( $id );
+	$seo = array(
+		'title' => $copy['title'] . ' - CSVOPrep', 'description' => $copy['intro'],
+		'og_title' => '', 'og_description' => '', 'twitter_title' => '', 'twitter_description' => '',
+	);
+	$backup = array( 'post_content' => $page->post_content, 'post_title' => $page->post_title );
+	foreach ( $seo as $field => $value ) {
+		$backup['seo'][ $field ] = $meta->$field;
+	}
+	if ( ! add_option( $key, $backup, '', false ) ) {
+		return;
+	}
+	// Conditional write protects concurrent edits and preserves existing SVG/block markup verbatim.
+	$changed = $wpdb->update( $wpdb->posts, array(
+		'post_content' => $content, 'post_title' => $copy['title'],
+		'post_modified' => current_time( 'mysql' ), 'post_modified_gmt' => current_time( 'mysql', true ),
+	), array( 'ID' => $id, 'post_modified' => $page->post_modified, 'post_content' => $page->post_content, 'post_title' => $page->post_title ) );
+	if ( 1 === $changed ) {
+		clean_post_cache( $id );
+		\AIOSEO\Plugin\Common\Models\Post::savePost( $id, $seo );
+		do_action( 'litespeed_purge_post', $id );
+	}
+}, 1 );
