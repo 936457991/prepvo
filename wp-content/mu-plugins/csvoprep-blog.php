@@ -80,6 +80,19 @@ add_action( 'wp', static function () {
 				background: white;
 			}
 			#latest-article .gb-element-8ba48021 { flex: 1; }
+			/* Override the two-line WPCode rules only in the case list. */
+			#latest-article .gb-loop-item .length-limit {
+				display: block !important;
+				max-height: none !important;
+				-webkit-line-clamp: unset !important;
+				line-clamp: none !important;
+				margin-bottom: 14px;
+			}
+			#latest-article .gb-loop-item p.expert {
+				-webkit-line-clamp: 3 !important;
+				line-clamp: 3 !important;
+				max-height: 4.8em !important;
+			}
 			#latest-article .gb-text-945867ce {
 				margin-top: auto;
 				padding-inline: 12px;

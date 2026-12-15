@@ -53,6 +53,7 @@ add_action( 'wp', static function () {
 	}
 	add_filter( 'litespeed_media_lazy_img_cls_excludes', static function ( $classes ) {
 		$classes[] = 'is-logo-image';
+		$classes[] = 'wp-image-3269'; // Sidebar WeChat code, visible above the fold on desktop.
 		return $classes;
 	} );
 
@@ -70,7 +71,7 @@ add_action( 'wp', static function () {
 	}, 25 );
 
 	// Expire the affected public HTML once per release, including translated and paged URLs.
-	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '4', false ) ) {
+	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '5', false ) ) {
 		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
 	}
 } );
