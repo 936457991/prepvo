@@ -18,8 +18,9 @@ add_action( 'wp', static function () {
 	foreach ( array( 'price' => $prices, 'join-us' => $jobs ) as $slug => $ids ) {
 		foreach ( $ids as $lang => $id ) {
 			$page = get_post( $id );
+			$path = ( 'zh' === $lang ? '/' : "/$lang/" ) . $slug . '/';
 			if ( ! $page || 'page' !== $page->post_type || 'publish' !== $page->post_status ||
-				$slug !== $page->post_name || $lang !== pll_get_post_language( $id ) ) {
+				$path !== wp_parse_url( get_permalink( $id ), PHP_URL_PATH ) || $lang !== pll_get_post_language( $id ) ) {
 				return;
 			}
 			$before[ $id ] = pll_get_post_translations( $id );
