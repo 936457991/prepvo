@@ -8,6 +8,11 @@ namespace CSVOPrep\Site;
 
 defined( 'ABSPATH' ) || exit;
 
+// Forced guest optimizations remove dynamic menu rules. Keep the remaining
+// HTML, asset and media optimizations available to LiteSpeed.
+add_filter( 'litespeed_conf_load_option_guest_optm', '__return_false' );
+add_filter( 'litespeed_conf_load_option_optm-ucss', '__return_false' );
+
 function language() {
 	$locale = function_exists( 'pll_current_language' ) ? pll_current_language( 'locale' ) : get_locale();
 	return 'zh_TW' === $locale ? 'tw' : ( str_starts_with( (string) $locale, 'en' ) ? 'en' : 'zh' );
@@ -47,10 +52,11 @@ add_action( 'wp', static function () {
 		return;
 	}
 
-	// Guest UCSS strips GeneratePress submenu positioning. Keep page caching and image optimization.
-	if ( ! defined( 'LITESPEED_NO_PAGEOPTM' ) ) {
-		define( 'LITESPEED_NO_PAGEOPTM', true );
-	}
+	add_filter( 'generate_logo', static function ( $url ) {
+		$id = get_theme_mod( 'custom_logo' );
+		$thumb = $id ? wp_get_attachment_image_src( $id, 'thumbnail' ) : false;
+		return $thumb && $thumb[1] === $thumb[2] && $thumb[1] >= 90 ? $thumb[0] : $url;
+	} );
 	add_filter( 'litespeed_media_lazy_img_cls_excludes', static function ( $classes ) {
 		$classes[] = 'is-logo-image';
 		$classes[] = 'wp-image-3269'; // Sidebar WeChat code, visible above the fold on desktop.
@@ -71,7 +77,7 @@ add_action( 'wp', static function () {
 	}, 25 );
 
 	// Expire the affected public HTML once per release, including translated and paged URLs.
-	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '6', false ) ) {
+	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '7', false ) ) {
 		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
 	}
 } );

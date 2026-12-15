@@ -68,7 +68,7 @@ function directory_links() {
 
 add_filter( 'aioseo_sitemap_exclude_terms', static function ( $ids ) {
 	$term = get_term( 1, 'category' );
-	if ( $term instanceof \WP_Term && 'uncategorized' === $term->slug && ! $term->count ) {
+	if ( $term instanceof \WP_Term && 'uncategorized' === $term->slug ) {
 		$ids[] = 1;
 	}
 	return $ids;
@@ -89,8 +89,10 @@ add_action( 'wp', static function () {
 	$suffix = $number > 1 ? ' · ' . $number : '';
 	add_filter( 'aioseo_title', static fn() => $title . $suffix . ' - CSVOPrep' );
 	add_filter( 'aioseo_description', static fn() => $intro );
-	if ( ! get_queried_object()->count ) {
+	if ( is_category( 1 ) || empty( $GLOBALS['wp_query']->posts ) ) {
 		add_filter( 'aioseo_robots_meta', static fn( $attributes ) => array_merge( $attributes, array( 'noindex' => 'noindex' ) ) );
+	} elseif ( $number > 1 && get_option( 'blog_public' ) ) {
+		add_filter( 'aioseo_robots_meta', static fn( $attributes ) => array_diff_key( $attributes, array( 'noindex' => 1, 'nofollow' => 1 ) ) );
 	}
 	add_filter( 'generate_has_default_loop', '__return_false' );
 	add_action( 'generate_before_main_content', static function () use ( $title, $intro ) {

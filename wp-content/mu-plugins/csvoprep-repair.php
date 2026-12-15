@@ -1,60 +1,57 @@
 <?php
 /**
- * Temporary, single-use repair of public links. Only run against the audited site.
+ * One-time provisioning of the requested multilingual landing pages.
  */
 namespace CSVOPrep\Site;
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'wp', static function () {
 	if ( ! is_page( 2907 ) || 'csvoprep.com' !== wp_parse_url( site_url(), PHP_URL_HOST ) ||
-		! class_exists( 'Permalink_Manager_URI_Functions' ) || ! function_exists( 'pll_get_post_language' ) ) {
+		! class_exists( 'Permalink_Manager_URI_Functions' ) || ! function_exists( 'pll_save_post_translations' ) ||
+		! function_exists( __NAMESPACE__ . '\\companies' ) || ! function_exists( __NAMESPACE__ . '\\company_intro' ) ||
+		array_diff( array( 'zh', 'zh-tw', 'en' ), pll_languages_list() ) || ! add_option( 'csvoprep_guides_installed_1', time(), '', false ) ) {
 		return;
 	}
-	$old = 'oa/tiktok-oa-codesignal';
-	$new = 'oa/tiktok-oa-codesignal-interview';
-	$uris = \Permalink_Manager_URI_Functions::get_all_uris();
-	if ( $old === trim( $uris[3229] ?? '', '/' ) && $old === trim( $uris[3194] ?? '', '/' ) &&
-		'publish' === get_post_status( 3229 ) && 'publish' === get_post_status( 3194 ) &&
-		! in_array( $new, $uris, true ) && add_option( 'csvoprep_uri_3229_original', $uris[3229], '', false ) ) {
-		\Permalink_Manager_URI_Functions::save_single_uri( 3229, $new, false, true );
-	}
-	if ( get_option( 'csvoprep_links_snapshot_1' ) ) {
-		return;
-	}
-	$updates = array();
-	foreach ( array( 4060, 4052, 4048, 4034, 4030, 4026, 4007, 4005, 4003, 3975, 3916, 3931, 3928, 20, 987, 4004 ) as $id ) {
-		$post = get_post( $id );
-		if ( ! $post || 'publish' !== $post->post_status ) {
+	$ids = array();
+	$author = (int) get_post_field( 'post_author', 2907 );
+	$titles = array( 'zh' => ' 笔试与面试专题', 'zh-tw' => ' 筆試與面試專題', 'en' => ' interview and assessment guide' );
+	foreach ( companies() as $key => $brand ) {
+		$path = 'company/' . $key;
+		if ( get_page_by_path( $path ) || \Permalink_Manager_URI_Functions::find_uri( $path ) ) {
 			continue;
 		}
-		$before = $post->post_content;
-		$after = $before;
-		$lang = pll_get_post_language( $id );
-		if ( 'zh-tw' === $lang && 'post' === $post->post_type ) {
-			$after = preg_replace_callback( '~<a\b[^>]*href="https://csvoprep\.com/zh-tw/join-us/"[^>]*>.*?</a>~is', static function ( $match ) {
-				$text = trim( wp_strip_all_tags( $match[0] ) );
-				$target = str_contains( $text, '團隊' ) ? 'contact_us' : 'price';
-				return str_replace( '/zh-tw/join-us/', '/zh-tw/' . $target . '/', $match[0] );
-			}, $before );
-		} elseif ( 'page' === $post->post_type && in_array( $lang, array( 'zh-tw', 'en', 'zh' ), true ) ) {
-			$contact = 'https://csvoprep.com/' . ( 'zh' === $lang ? '' : $lang . '/' ) . 'contact_us/';
-			$after = str_replace( array( 'https://csvoprep.com/contact/?utm_source=chatgpt.com', 'https://csvoprep.com/contact/' ), $contact, $before );
-		} elseif ( 4004 === $id && 'en' === $lang ) {
-			$after = str_replace( '总运费 = （配送基础费用 + 所有增值服务费用之和）× 包装箱价格系数', 'Total shipping cost = (base delivery fee + sum of add-on fees) × box price multiplier', $before );
+		$group = array();
+		foreach ( $titles as $code => $suffix ) {
+			$intro = company_intro( $key, 'zh-tw' === $code ? 'tw' : $code );
+			$id = wp_insert_post( wp_slash( array(
+				'post_type'    => 'page',
+				'post_author'  => $author,
+				'post_status'  => 'draft',
+				'post_name'    => 'company-' . $key . '-' . $code,
+				'post_title'   => $brand . $suffix,
+				'post_content' => '<!-- wp:paragraph --><p>' . esc_html( $intro ) . '</p><!-- /wp:paragraph -->',
+				'post_excerpt' => $intro,
+				'meta_input'   => array( '_csvoprep_company' => $key ),
+			) ), true );
+			if ( is_wp_error( $id ) ) {
+				continue;
+			}
+			pll_set_post_language( $id, $code );
+			if ( $code === pll_get_post_language( $id ) ) {
+				$group[ $code ] = $id;
+			}
 		}
-		if ( $after && $before !== $after ) {
-			$updates[ $id ] = array( $before, $after );
+		if ( count( $group ) !== 3 ) {
+			continue;
 		}
-	}
-	if ( ! $updates || ! add_option( 'csvoprep_links_snapshot_1', array_map( static fn( $pair ) => $pair[0], $updates ), '', false ) ) {
-		return;
-	}
-	// Compare before writing. Preserve Gutenberg markup, publication dates and concurrent edits.
-	global $wpdb;
-	foreach ( $updates as $id => list( $before, $after ) ) {
-		if ( $wpdb->update( $wpdb->posts, array( 'post_content' => $after ), array( 'ID' => $id, 'post_content' => $before ) ) ) {
+		pll_save_post_translations( $group );
+		foreach ( $group as $code => $id ) {
+			wp_publish_post( $id );
+			\Permalink_Manager_URI_Functions::save_single_uri( $id, $path, false, true );
 			clean_post_cache( $id );
 		}
+		$ids[ $key ] = array( 'en' => $group['en'], 'tw' => $group['zh-tw'], 'zh' => $group['zh'] );
+		update_option( 'csvoprep_company_guides', $ids, false );
 	}
 	do_action( 'litespeed_purge', array( 'page', 'post' ) );
-}, 1 );
+}, 2 );

@@ -96,3 +96,11 @@
 	.gb-element-13da7ed5 { text-align: center; }
 	.gb-element-13da7ed5 .wp-block-navigation__container { align-items: center; }
 }
+
+.entry-content .cs-reading { background:#f3f7fc; padding:20px; margin:32px 0 20px; border-radius:12px; }
+.entry-content .cs-reading h2 { margin:0 0 12px; font-size:21px; }
+.entry-content .cs-reading ul { margin:0 0 10px 1.25em; }
+.entry-content .cs-reading li { margin-block:8px; }
+.entry-content .cs-reading a { display:inline; overflow-wrap:anywhere; }
+.entry-content .cs-grid { margin-bottom:26px; }
+.entry-content .cs-card a { text-decoration:none; }
