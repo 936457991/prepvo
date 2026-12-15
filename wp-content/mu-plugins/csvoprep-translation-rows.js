@@ -6,8 +6,9 @@ jQuery(function () {
 	const selector = '.csvoprep-translations';
 	for (const table of list.querySelectorAll(selector)) {
 		const parent = table.closest('tr');
-		groups.set(parent.id, table);
-		parent.querySelector(':scope > .column-title > .row-actions')?.after(table);
+		const group = table.closest('.csvoprep-page-translations') || table;
+		groups.set(parent.id, group);
+		parent.querySelector(':scope > .column-title > .row-actions')?.after(group);
 		// Direct table rows are valid DOM. Core inserts the bulk editor into every
 		// tbody below .widefat, so keep the outer list as its only destination.
 		table.tBodies[0].replaceWith(...table.rows);
@@ -51,6 +52,8 @@ jQuery(function () {
 			// Core toggles only the check columns directly beneath the outer list.
 			for (const field of list.querySelectorAll(selector + ' .check-column input[name="post[]"]:enabled')) {
 				field.checked = event.shiftKey || jQuery(box).data('wp-toggle') ? !field.checked : box.checked;
+				// Keep every page selected by a bulk action visible.
+				if (field.checked) field.closest('.csvoprep-page-translations')?.setAttribute('open', '');
 			}
 		} else if (box.closest(selector) && box.name === 'post[]') {
 			const allChecked = !list.querySelector('.check-column input[name="post[]"]:enabled:not(:checked)');

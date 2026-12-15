@@ -1,18 +1,26 @@
 <?php
 /**
  * Plugin Name: CSVOPrep multilingual post list layout
- * Description: Groups translated posts in the All view and keeps multilingual post titles readable.
+ * Description: Groups translations under the original in the All views for posts and pages.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
-	if ( 'edit.php' !== $hook_suffix || 'edit-post' !== get_current_screen()->id || ! defined( 'POLYLANG_VERSION' ) ) {
+	if ( 'edit.php' !== $hook_suffix || ! in_array( get_current_screen()->id, array( 'edit-post', 'edit-page' ), true ) || ! defined( 'POLYLANG_VERSION' ) ) {
 		return;
 	}
 
 	wp_add_inline_style( 'list-tables', '
-		.wp-list-table.posts .csvoprep-translations {
+		.csvoprep-page-translations > summary {
+			cursor: pointer;
+			color: #2271b1;
+			width: fit-content;
+			font-size: 12px;
+			padding-block: 3px;
+		}
+		.csvoprep-page-translations > summary:hover { text-decoration: underline; }
+		.wp-list-table .csvoprep-translations {
 			width: 100%;
 			margin-block-start: 4px;
 			border-inline-start: 1px solid #c3c4c7;
@@ -21,26 +29,26 @@ add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
 		}
 		.csvoprep-translations > tbody > tr.iedit > :not(.check-column, .column-title),
 		.csvoprep-translations > tr.iedit > :not(.check-column, .column-title) { display: none; }
-		.wp-list-table.posts .csvoprep-translations .check-column {
+		.wp-list-table .csvoprep-translations .check-column {
 			padding: 4px;
 			width: 20px;
 			vertical-align: top;
 		}
-		.wp-list-table.posts .csvoprep-translations .check-column input { margin: 0; }
-		.wp-list-table.posts .csvoprep-translations .column-title {
+		.wp-list-table .csvoprep-translations .check-column input { margin: 0; }
+		.wp-list-table .csvoprep-translations .column-title {
 			padding: 3px 0;
 			font-size: 12px;
 			width: auto;
 			overflow-wrap: anywhere;
 		}
-		.wp-list-table.posts .csvoprep-translations .row-title {
+		.wp-list-table .csvoprep-translations .row-title {
 			font-size: 12px !important;
 			font-weight: normal;
 		}
 		.csvoprep-translations .language { margin-inline-end: .5em; color: #50575e; }
-		.wp-list-table.posts .csvoprep-translations .row-actions,
-		.wp-list-table.posts .csvoprep-translations .editinline { font-size: 12px; }
-		.wp-list-table.posts .csvoprep-translations .row-actions { position: static; }
+		.wp-list-table .csvoprep-translations .row-actions,
+		.wp-list-table .csvoprep-translations .editinline { font-size: 12px; }
+		.wp-list-table .csvoprep-translations .row-actions { position: static; }
 		.csvoprep-translations .toggle-row { display: none; }
 		@media screen and (min-width: 783px) {
 			.wp-list-table.posts {
@@ -76,7 +84,8 @@ add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
 
 // Use the actual language slugs from Polylang; editors can rename them.
 add_action( 'load-edit.php', static function () {
-	if ( 'edit-post' !== get_current_screen()->id || ! function_exists( 'pll_languages_list' )
+	$screen = get_current_screen();
+	if ( ! in_array( $screen->id, array( 'edit-post', 'edit-page' ), true ) || ! function_exists( 'pll_languages_list' )
 		|| ( ! empty( $_GET['post_status'] ) && 'all' !== $_GET['post_status'] )
 		|| ! empty( $_GET['author'] ) || ! empty( $_GET['show_sticky'] )
 		|| ( ! empty( $_GET['lang'] ) && 'all' !== $_GET['lang'] ) || pll_current_language() ) {
@@ -119,62 +128,80 @@ add_action( 'load-edit.php', static function () {
 	} );
 
 	// Keep core's visibility, filters and sort order. Paginate families before loading post bodies.
-	add_filter( 'posts_clauses_request', static function ( $clauses, $query ) {
+	$post_type = $screen->post_type;
+	add_filter( 'posts_clauses_request', static function ( $clauses, $query ) use ( $post_type ) {
 		global $wpdb;
-		if ( $query->is_main_query() && 'post' === $query->get( 'post_type' ) ) {
+		if ( $query->is_main_query() && $post_type === $query->get( 'post_type' ) ) {
 			$query->set( 'csvoprep_group_translations', true );
 			$query->set( 'cache_results', false );
-			$clauses['fields'] = "{$wpdb->posts}.ID";
+			if ( 'id=>parent' !== $query->get( 'fields' ) ) {
+				$clauses['fields'] = "{$wpdb->posts}.ID";
+			}
 			$clauses['limits'] = '';
 		}
 		return $clauses;
 	}, 100, 2 );
 
-	add_filter( 'posts_pre_query', static function ( $posts, $query ) use ( $source, $targets ) {
+	add_filter( 'posts_pre_query', static function ( $posts, $query ) use ( $source, $targets, $post_type ) {
 		global $wpdb;
 		if ( null !== $posts || ! $query->get( 'csvoprep_group_translations' ) ) {
 			return $posts;
 		}
 
-		$ids = wp_parse_id_list( $wpdb->get_col( $query->request ) );
+		$hierarchical = 'id=>parent' === $query->get( 'fields' );
+		if ( $hierarchical ) {
+			// WordPress builds the page tree and paginates it after the query.
+			$pages = $wpdb->get_results( $query->request, OBJECT_K );
+			$ids = array_keys( $pages );
+		} else {
+			$ids = wp_parse_id_list( $wpdb->get_col( $query->request ) );
+		}
 		$roots = array_fill_keys( $ids, true );
 		$children = array();
-		update_object_term_cache( $ids, 'post' );
+		update_object_term_cache( $ids, $post_type );
 		foreach ( $ids as $id ) {
 			$lang = pll_get_post_language( $id );
 			if ( ! isset( $targets[ $lang ] ) ) {
 				continue;
 			}
 			$parent = pll_get_post( $id, $source );
-			if ( $parent && isset( $roots[ $parent ] ) ) {
+			if ( $parent && $parent !== $id && isset( $roots[ $parent ] ) && ! isset( $children[ $parent ][ $lang ] ) ) {
 				$children[ $parent ][ $lang ] = $id;
 				unset( $roots[ $id ] );
 			}
 		}
 
-		$per_page = max( 1, (int) $query->get( 'posts_per_page' ) );
-		$page = max( 1, (int) $query->get( 'paged' ) );
-		$query->found_posts = count( $roots );
-		$query->max_num_pages = (int) ceil( $query->found_posts / $per_page );
-		$page_ids = array_slice( array_keys( $roots ), ( $page - 1 ) * $per_page, $per_page );
-		$page_children = array_intersect_key( $children, array_flip( $page_ids ) );
-		$visible_ids = $page_ids;
-		foreach ( $page_children as $translations ) {
-			$visible_ids = array_merge( $visible_ids, array_values( $translations ) );
+		if ( ! $hierarchical ) {
+			$per_page = max( 1, (int) $query->get( 'posts_per_page' ) );
+			$page = max( 1, (int) $query->get( 'paged' ) );
+			$query->found_posts = count( $roots );
+			$query->max_num_pages = (int) ceil( $query->found_posts / $per_page );
+			$page_ids = array_slice( array_keys( $roots ), ( $page - 1 ) * $per_page, $per_page );
+			$children = array_intersect_key( $children, array_flip( $page_ids ) );
+			$visible_ids = $page_ids;
+			foreach ( $children as $translations ) {
+				$visible_ids = array_merge( $visible_ids, array_values( $translations ) );
+			}
+			_prime_post_caches( $visible_ids );
 		}
-		_prime_post_caches( $visible_ids );
 
-		if ( $page_children ) {
-			add_filter( 'post_row_actions', static function ( $actions, $post ) use ( $page_children, $targets ) {
+		if ( $children ) {
+			add_filter( $post_type . '_row_actions', static function ( $actions, $post ) use ( $children, $targets, $hierarchical ) {
 				global $wp_list_table;
-				if ( empty( $page_children[ $post->ID ] ) ) {
+				if ( empty( $children[ $post->ID ] ) ) {
 					return $actions;
 				}
 
 				$labels = array();
-				foreach ( array_intersect_key( $targets, $page_children[ $post->ID ] ) as $lang => $order ) {
-					$id = $page_children[ $post->ID ][ $lang ];
+				foreach ( array_intersect_key( $targets, $children[ $post->ID ] ) as $lang => $order ) {
+					$id = $children[ $post->ID ][ $lang ];
 					$labels[ $id ] = pll_get_post_language( $id, 'name' );
+				}
+				if ( $hierarchical ) {
+					_prime_post_caches( array_keys( $labels ) );
+				}
+				if ( 'page' === $post->post_type ) {
+					echo '<details class="csvoprep-page-translations"><summary>' . esc_html( implode( ' · ', $labels ) ) . '</summary>';
 				}
 				echo '<table class="csvoprep-translations" data-languages="' . esc_attr( wp_json_encode( $labels ) ) . '" aria-label="' . esc_attr( $post->post_title ) . '"><tbody>';
 				foreach ( array_keys( $labels ) as $id ) {
@@ -182,15 +209,18 @@ add_action( 'load-edit.php', static function () {
 					$wp_list_table->single_row( get_post( $id ) );
 				}
 				echo '</tbody></table>';
+				if ( 'page' === $post->post_type ) {
+					echo '</details>';
+				}
 				setup_postdata( $post );
 				return $actions;
 			}, 10, 2 );
 
 			add_action( 'admin_enqueue_scripts', static function () {
-				wp_enqueue_script( 'csvoprep-translation-rows', plugins_url( 'csvoprep-translation-rows.js', __FILE__ ), array( 'inline-edit-post' ), '1.0', true );
+				wp_enqueue_script( 'csvoprep-translation-rows', plugins_url( 'csvoprep-translation-rows.js', __FILE__ ), array( 'inline-edit-post' ), filemtime( __DIR__ . '/csvoprep-translation-rows.js' ), true );
 			} );
 		}
 
-		return array_map( 'get_post', $page_ids );
+		return $hierarchical ? array_values( array_intersect_key( $pages, $roots ) ) : array_map( 'get_post', $page_ids );
 	}, 10, 2 );
 } );
