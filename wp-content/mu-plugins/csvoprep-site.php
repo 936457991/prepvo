@@ -75,14 +75,15 @@ add_action( 'wp', static function () {
 	add_action( 'wp_enqueue_scripts', static function () {
 		wp_enqueue_style(
 			'csvoprep-site',
-			plugins_url( 'csvoprep-site.css', __FILE__ ),
+			// Keep WordPress's filemtime version in the CDN cache key.
+			plugins_url( 'csvoprep-site.css', __FILE__ ) . '?_litespeed_rm_qs=0',
 			array( 'generate-style' ),
 			filemtime( __DIR__ . '/csvoprep-site.css' )
 		);
 	}, 25 );
 
 	// Refresh cached HTML that still points to a missing optimized stylesheet.
-	$version = '12';
+	$version = '13';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
 		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
