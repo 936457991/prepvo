@@ -22,6 +22,10 @@ add_action( 'wp', static function () {
 	);
 	page_meta( $titles[ $lang ], $descriptions[ $lang ] );
 	add_filter( 'generate_show_title', '__return_true', 30 );
+	add_filter( 'litespeed_media_lazy_img_cls_excludes', static function ( $classes ) {
+		$classes[] = 'gb-media-46f33b3d';
+		return $classes;
+	} );
 
 	add_filter( 'the_content', static function ( $html ) use ( $lang ) {
 		if ( ! str_contains( $html, 'id="latest-article"' ) ) {
@@ -32,10 +36,16 @@ add_action( 'wp', static function () {
 			'tw' => array( '閱讀更多', '上一頁', '下一頁' ),
 			'en' => array( 'Read more', 'Previous', 'Next' ),
 		);
+		$images = new \WP_HTML_Tag_Processor( $html );
+		$count  = 0;
+		while ( $images->next_tag( array( 'tag_name' => 'IMG', 'class_name' => 'gb-media-46f33b3d' ) ) ) {
+			$images->set_attribute( 'loading', ++$count <= 3 ? 'eager' : 'lazy' );
+			$images->set_attribute( 'sizes', '(max-width: 600px) 94vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );
+		}
 		return str_replace(
 			array( '>阅读更多</a>', '>Previous</a>', '>Next</a>' ),
 			array_map( static fn( $label ) => '>' . $label . '</a>', $labels[ $lang ] ),
-			$html
+			$images->get_updated_html()
 		);
 	}, 20 );
 
@@ -55,9 +65,10 @@ add_action( 'wp', static function () {
 
 	add_action( 'wp_enqueue_scripts', static function () {
 		wp_add_inline_style( 'generate-style', '
+			#primary .inside-article { padding: 0; }
 			.inside-article > .entry-header { padding: 22px 20px 0; }
 			.inside-article > .entry-header .entry-title { font-size: clamp(24px, 3vw, 32px); }
-			.inside-article > .entry-content { margin-top: 0; }
+			#primary .inside-article > .entry-content { margin-top: 0; }
 			#latest-article .gb-element-733c2acb { padding-block: 24px 36px; }
 			#latest-article .gb-loop-item {
 				display: flex;

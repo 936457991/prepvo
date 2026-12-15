@@ -57,6 +57,9 @@
 .gb-element-084a3b6e { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gb-element-084a3b6e img { max-width: min(100%, 220px); height: auto; }
 .gb-element-13da7ed5 { padding-left: 0; }
+.gb-element-13da7ed5 nav ul { list-style: none; margin: 0; padding: 0; line-height: 2; }
+.entry-content :is(#oa, #vo, #support) { scroll-margin-top: 90px; }
+.home .gb-element-7fbf0c12 a:not([href]):hover { transform: none; cursor: default; }
 .contact-wrapper .contact-item { min-width: 0; }
 .contact-wrapper .contact-title a, .gb-element-b12f2b12 a { text-decoration: underline; }
 @media (min-width: 768px) and (max-width: 1024px) {
