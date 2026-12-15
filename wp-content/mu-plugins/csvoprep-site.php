@@ -82,10 +82,14 @@ add_action( 'wp', static function () {
 		);
 	}, 25 );
 
-	// Refresh cached HTML that still points to a missing optimized stylesheet.
-	$version = '13';
+	// Refresh translated article lists, including paged archives and related posts.
+	$version = '14';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
-		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
+		$tags = array( 'H', 'page', 'post', 'category', 'tag', 'author', 'day', 'month', 'year' );
+		if ( '13' !== $previous ) {
+			$tags[] = 'F';
+		}
+		do_action( 'litespeed_purge', $tags );
 	}
 } );

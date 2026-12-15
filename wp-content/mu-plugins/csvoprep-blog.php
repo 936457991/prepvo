@@ -64,7 +64,7 @@ add_action( 'wp', static function () {
 	}, 110 );
 	add_filter( 'generateblocks_dynamic_tag_replacement', static function ( $value, $tag ) {
 		if ( 'post_date' === $tag['tag'] && '52b92314' === ( $tag['block']['attrs']['uniqueId'] ?? '' ) ) {
-			return get_the_date( 'Y-m-d', $tag['options']['id'] ?? get_the_ID() );
+			return get_the_date( 'Y-m-d', article_date_post( $tag['options']['id'] ?? get_the_ID() ) );
 		}
 		return $value;
 	}, 20, 2 );

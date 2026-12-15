@@ -79,7 +79,7 @@ function article_index() {
 	$index = array();
 	$args = array(
 		'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false,
-		'posts_per_page' => -1, 'suppress_filters' => false, 'ignore_sticky_posts' => true,
+		'posts_per_page' => -1, 'suppress_filters' => false, 'csvoprep_article_list' => true,
 		'update_post_term_cache' => false, 'update_post_meta_cache' => false,
 	);
 	if ( function_exists( 'pll_current_language' ) ) {
@@ -95,10 +95,13 @@ function article_index() {
 	global $wpdb;
 	$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 	$posts = $wpdb->get_results( $wpdb->prepare(
-		"SELECT ID, post_title FROM $wpdb->posts WHERE ID IN ($placeholders) ORDER BY post_date DESC, ID DESC", $ids
-	) );
-	foreach ( $posts as $post ) {
-		$index[ $post->ID ] = $post;
+		"SELECT ID, post_title FROM $wpdb->posts WHERE ID IN ($placeholders)", $ids
+	), OBJECT_K );
+	// Preserve the source publication order from the language-filtered query.
+	foreach ( $ids as $id ) {
+		if ( isset( $posts[ $id ] ) ) {
+			$index[ $id ] = $posts[ $id ];
+		}
 	}
 	return $index;
 }
@@ -147,21 +150,23 @@ function further_reading( $current ) {
 	if ( count( $ids ) < 3 ) {
 		$ids = array_merge( $ids, get_posts( array(
 			'post_type' => 'post', 'fields' => 'ids', 'has_password' => false, 'suppress_filters' => false,
-			'posts_per_page' => 3 - count( $ids ), 'post__not_in' => array_merge( $ids, array( $current->ID ) ),
+			'csvoprep_article_list' => true, 'posts_per_page' => 3 - count( $ids ),
+			'post__not_in' => array_merge( $ids, array( $current->ID ) ),
 			'category__in' => wp_get_post_categories( $current->ID ),
 		) ) );
 	}
 	if ( ! $ids ) {
 		$ids = get_posts( array(
 			'post_type' => 'post', 'fields' => 'ids', 'has_password' => false, 'suppress_filters' => false,
-			'posts_per_page' => 3, 'post__not_in' => array( $current->ID ),
+			'csvoprep_article_list' => true, 'posts_per_page' => 3, 'post__not_in' => array( $current->ID ),
 		) );
 	}
 	if ( ! $ids ) {
 		return '';
 	}
 	$html = '<section class="cs-reading"><h2>' . local_text( '延伸阅读', '延伸閱讀', 'Related experiences' ) . '</h2><ul>';
-	foreach ( $ids as $id ) {
+	// Keep the relevance-based selection, then show the chosen articles newest first.
+	foreach ( array_intersect( array_keys( article_index() ), $ids ) as $id ) {
 		$html .= '<li><a href="' . esc_url( get_permalink( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a></li>';
 	}
 	$html .= '</ul>';

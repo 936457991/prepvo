@@ -46,10 +46,11 @@ function article_card( $post ) {
 	// screenshots from the original WordPress srcset for a wide card.
 	$thumb = wp_get_attachment_image_src( get_post_thumbnail_id( $post ), 'medium' );
 	$image = $thumb ? sprintf( '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">', esc_url( $thumb[0] ), $thumb[1], $thumb[2] ) : '';
+	$published = article_date_post( $post );
 	return sprintf(
 		'<article class="cs-card"><a href="%s">%s<span><time datetime="%s">%s</time><strong>%s</strong></span></a></article>',
-		esc_url( get_permalink( $post ) ), $image, esc_attr( get_the_date( 'c', $post ) ),
-		esc_html( get_the_date( 'Y-m-d', $post ) ), esc_html( $title )
+		esc_url( get_permalink( $post ) ), $image, esc_attr( get_the_date( 'c', $published ) ),
+		esc_html( get_the_date( 'Y-m-d', $published ) ), esc_html( $title )
 	);
 }
 
