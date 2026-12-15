@@ -1,0 +1,304 @@
+/* Loaded only on posts and non-front pages. Keep GeneratePress in charge of column widths. */
+.site-content {
+	--reading-line: color-mix(in srgb, currentColor 14%, transparent);
+	--reading-tint: color-mix(in srgb, currentColor 5%, transparent);
+	--reading-gap: 0.85em;
+}
+
+.site-content :is(.content-area, .sidebar) {
+	min-width: 0;
+}
+
+.inside-article > .entry-header .entry-title {
+	font-size: clamp(1.5rem, 2.6vw, 2rem);
+	font-weight: 650;
+	line-height: 1.32;
+	word-break: keep-all;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+
+.inside-article > .entry-content {
+	font-size: 17px;
+	line-height: 1.7;
+	overflow-wrap: anywhere;
+}
+
+.inside-article > .entry-header + .entry-content {
+	margin-top: 1.25em;
+}
+
+/* Restrict the prose rhythm to ordinary blocks. Nested layouts own their type and spacing. */
+.entry-content > :is(h1, h2, h3, h4, h5, h6):where(:not(.gb-headline, .gb-text)) {
+	margin-block: 1.45em 0.55em;
+	line-height: 1.4;
+	font-weight: 650;
+	text-wrap: pretty;
+}
+
+.entry-content > :is(h1, h2):where(:not(.gb-headline, .gb-text, [class*="-font-size"])) {
+	font-size: clamp(1.25rem, 2vw, 1.5rem);
+}
+
+.entry-content > h3:where(:not(.gb-headline, .gb-text, [class*="-font-size"])) {
+	font-size: clamp(1.125rem, 1.7vw, 1.25rem);
+}
+
+.entry-content > :is(h4, h5, h6):where(:not(.gb-headline, .gb-text, [class*="-font-size"])) {
+	font-size: 1em;
+}
+
+.entry-content > :is(h1, h2, h3, h4, h5, h6):first-child:where(:not(.gb-headline, .gb-text)) {
+	margin-top: 0;
+}
+
+.entry-content > :is(p, ul, ol, pre, table, .wp-block-table, .wp-block-image):where(:not(.gb-text, .gb-headline)):not(:last-child) {
+	margin-bottom: var(--reading-gap);
+}
+
+.entry-content > :is(ul, ol):where(:not([class]), .wp-block-list) {
+	margin-inline-start: 1.6em;
+	padding-inline-start: 0;
+}
+
+.entry-content :where(ul, ol):where(:not([class]), .wp-block-list) > li + li {
+	margin-top: 0.3em;
+}
+
+.entry-content > hr {
+	margin-block: 1.6em;
+}
+
+.entry-content :where(p, li) > a:not([class]) {
+	color: var(--accent, #205d99);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.18em;
+}
+
+.entry-content :where(p, li) > a:not([class]):hover {
+	text-decoration-thickness: 2px;
+}
+
+.site-content :is(a, button):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+/* Leave pull quotes and custom quote styles intact. */
+.entry-content blockquote:where(:not([class]), .wp-block-quote:not(.is-large, [class*="is-style-"])) {
+	margin: 0 0 var(--reading-gap);
+	padding: 0.45em 0.85em;
+	border-inline-start: 3px solid #b7c4d1;
+	background-color: var(--reading-tint);
+	font-size: 0.95em;
+	font-style: normal;
+	line-height: 1.6;
+}
+
+.entry-content :where(blockquote:not([class]), .wp-block-quote:not(.is-large, [class*="is-style-"])) > p {
+	margin-block: 0 0.5em;
+	font: inherit;
+}
+
+.entry-content blockquote > p:last-child {
+	margin-bottom: 0;
+}
+
+.entry-content :is(.wp-caption-text, figcaption) {
+	margin-block: 0.45em 0;
+	font-size: 0.825rem;
+	line-height: 1.5;
+	text-align: center;
+}
+
+/* Keep long lines scrollable inside their own block, including Gutenberg code blocks. */
+.entry-content :is(pre, code) {
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.entry-content :where(p, li, td) > code {
+	background: var(--reading-tint);
+	border-radius: 4px;
+	padding: 0.12em 0.32em;
+	font-size: 0.9em;
+}
+
+.entry-content pre {
+	overflow-x: auto;
+	padding: 1em;
+	background-color: var(--reading-tint);
+	border: 1px solid var(--reading-line);
+	border-radius: 6px;
+	font-size: 0.875rem;
+	line-height: 1.6;
+	tab-size: 4;
+}
+
+.entry-content pre,
+.entry-content pre > code {
+	white-space: pre;
+	overflow-wrap: normal;
+}
+
+.entry-content pre > code {
+	font: inherit;
+}
+
+/* Classic editor tables have no scrollable figure around them. */
+.entry-content > table,
+.entry-content :where(.wp-block-column, .wp-block-group, .gb-container, .gb-element) > table {
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.entry-content :is(.wp-block-table, table) {
+	font-size: 0.9375rem;
+	line-height: 1.55;
+}
+
+.entry-content .wp-block-table thead {
+	border-bottom: 1px solid var(--reading-line);
+}
+
+.entry-content :is(th, td) {
+	border-color: var(--reading-line);
+	padding: 0.55em 0.75em;
+}
+
+.entry-content th:where(:not(.has-background)) {
+	background-color: var(--reading-tint);
+}
+
+/* Post metadata and sibling navigation. */
+.single-post .inside-article .entry-meta {
+	font-size: 0.85rem;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+
+.single-post .tags-links a {
+	display: inline-block;
+	max-width: 100%;
+	margin-block: 0.2em;
+	padding: 0.12em 0.55em;
+	border-radius: 4px;
+	background: var(--reading-tint);
+	text-decoration: none;
+}
+
+.single-post .site-main .post-navigation {
+	border-top: 1px solid var(--reading-line);
+	margin-top: 1.25em;
+	padding-top: 1em;
+	overflow-wrap: anywhere;
+}
+
+.post-navigation :is(.nav-next, .nav-previous) {
+	margin-block: 0.4em;
+}
+
+.is-right-sidebar .widget :is(.widget-title, h2.wp-block-heading),
+.is-right-sidebar .widget_block > h2 {
+	margin-bottom: 0.85em;
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.is-right-sidebar .widget :is(.wp-block-latest-posts, .wp-block-categories, .wp-block-archives, .wp-block-page-list):not(.is-grid),
+.is-right-sidebar :is(.widget_recent_entries, .widget_categories, .widget_archive, .widget_pages) > ul {
+	font-size: 0.9375rem;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+
+.is-right-sidebar :is(.widget_recent_entries, .widget_categories, .widget_archive, .widget_pages) > ul > li + li,
+.is-right-sidebar .widget :is(.wp-block-latest-posts, .wp-block-categories, .wp-block-archives, .wp-block-page-list):not(.is-grid) > li + li {
+	border-top: 1px solid var(--reading-line);
+	padding-top: 0.5em;
+}
+
+/* Page builders set responsive widths, and GenerateBlocks grids already include gutters. */
+.page .entry-content :where(.wp-block-column, .gb-grid-column, .gb-container, .gb-element, .gb-loop-item, .gb-button-text) {
+	min-width: 0;
+}
+
+:where(.page .entry-content) .wp-block-columns:not(.is-not-stacked-on-mobile) {
+	gap: clamp(1rem, 2.5vw, 2rem);
+}
+
+:where(.page .entry-content) > .gb-grid-wrapper + :where(.gb-grid-wrapper, .wp-block-columns) {
+	margin-top: 1.25rem;
+}
+
+/* Supply defaults only when the individual GenerateBlocks card has no authored spacing. */
+:where(.page .entry-content .gb-grid-column > .gb-container:has(> .gb-button)) {
+	padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.page .entry-content .gb-grid-column > .gb-container > p:where(:not([class])) {
+	margin-bottom: var(--reading-gap);
+}
+
+.page .entry-content :where(.wp-block-column.has-background, .wp-block-column > .wp-block-group.has-background) {
+	padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.page .entry-content .wp-block-column > .wp-block-heading:where(:not([class*="-font-size"])) {
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.4;
+	margin-bottom: 0.55em;
+}
+
+.page .entry-content :is(.gb-headline, .gb-text, .wp-block-column .wp-block-heading) {
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+
+.page .entry-content :is(.gb-button, button.gb-text, .wp-block-button__link) {
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-align: center;
+	align-items: center;
+}
+
+/* These templates remove the outer padding that wide blocks normally bleed into. */
+body:is(.full-width-content, .contained-content) .entry-content > .alignwide,
+body:is(.full-width-content, .contained-content):not(.no-sidebar) .entry-content > .alignfull {
+	margin-left: 0;
+	width: auto;
+	max-width: 100%;
+}
+
+@media (max-width: 768px) {
+	.inside-article > .entry-content {
+		font-size: 16px;
+		line-height: 1.6;
+	}
+
+	.entry-content > :is(ul, ol):where(:not([class]), .wp-block-list) {
+		margin-inline-start: 1.5em;
+	}
+
+	/* Match the theme's wide-block offsets to the new gutter. */
+	body:not(.full-width-content, .contained-content) {
+		--reading-gutter: 18px;
+	}
+
+	body.separate-containers:not(.full-width-content, .contained-content) .site-main > article > .inside-article,
+	body.one-container:not(.full-width-content, .contained-content) .site-content {
+		padding: 22px var(--reading-gutter);
+	}
+
+	body:not(.full-width-content, .contained-content) .entry-content > .alignwide,
+	body:not(.full-width-content, .contained-content, .no-sidebar) .entry-content > .alignfull {
+		margin-left: calc(-1 * var(--reading-gutter));
+		width: calc(100% + 2 * var(--reading-gutter));
+		max-width: calc(100% + 2 * var(--reading-gutter));
+	}
+}
