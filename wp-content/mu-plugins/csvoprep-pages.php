@@ -280,6 +280,7 @@ add_action( 'wp', static function () {
 		}, 20 );
 	} elseif ( translated_page( 987 ) ) {
 		add_filter( 'the_content', static function ( $html ) {
+			$html = str_replace( '/best-global-universities/rankings?utm_source=chatgpt.com', '/best-global-universities/rankings', $html );
 			return preg_replace( '~<figure\b[^>]*>\s*<img\b[^>]*uploads/2025/10/image-37\.png[^>]*>\s*</figure>~i', '', $html );
 		}, 20 );
 		add_filter( 'aioseo_description', static fn() => local_text(
