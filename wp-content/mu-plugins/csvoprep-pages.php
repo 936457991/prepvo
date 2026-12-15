@@ -142,6 +142,14 @@ function home_links( $html ) {
 		'335115d4' => 'contact_us/',
 	);
 	$links = new \WP_HTML_Tag_Processor( $html );
+	while ( $links->next_tag( 'IMG' ) ) {
+		$links->set_attribute( 'loading', 'lazy' );
+		$links->remove_attribute( 'fetchpriority' );
+		if ( $links->get_attribute( 'srcset' ) ) {
+			$links->set_attribute( 'sizes', 'auto, (max-width: 767px) 88vw, 280px' );
+		}
+	}
+	$links = new \WP_HTML_Tag_Processor( $links->get_updated_html() );
 	while ( $links->next_tag( 'A' ) ) {
 		$href = $links->get_attribute( 'href' );
 		if ( $home . 'contact/' === $href ) {
@@ -187,6 +195,7 @@ function home_links( $html ) {
 
 	// Only replace the outdated amounts so future edits to the cards take precedence.
 	return strtr( $html, array(
+		'用户評價' => '用戶評價', '再计算机视觉上' => '在计算机视觉上',
 		'199 USD起' => '300 USD', '299 USD起' => '300 USD 起', '499 USD起' => '500 USD 起',
 		'199 USD 起' => '300 USD', '299 USD 起' => '300 USD 起', '499 USD 起' => '500 USD 起',
 		'Starting at $199 USD' => '$300 USD', 'Starting at $299 USD' => 'Starting at $300 USD',
@@ -269,6 +278,15 @@ add_action( 'wp', static function () {
 			$logo = wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' );
 			return $logo ? str_replace( content_url( 'uploads/2025/08/cropped-logo.png' ), esc_url( $logo ), $html ) : $html;
 		}, 20 );
+	} elseif ( translated_page( 987 ) ) {
+		add_filter( 'the_content', static function ( $html ) {
+			return preg_replace( '~<figure\b[^>]*>\s*<img\b[^>]*uploads/2025/10/image-37\.png[^>]*>\s*</figure>~i', '', $html );
+		}, 20 );
+		add_filter( 'aioseo_description', static fn() => local_text(
+			'了解 CSVOPrep 导师的申请条件、面试要求及提交材料，联系团队申请加入。',
+			'瞭解 CSVOPrep 導師的申請資格、面試要求與應備資料，聯絡團隊申請加入。',
+			'Explore qualifications, interview expectations and application materials for coaching roles at CSVOPrep.'
+		) );
 	} elseif ( translated_page( 22 ) ) {
 		add_filter( 'the_content', static function ( $html ) {
 			$headings = new \WP_HTML_Tag_Processor( $html );

@@ -9,8 +9,8 @@
 			const status = element.closest('.cs-contact').querySelector('[role=status]');
 			try {
 				await navigator.clipboard.writeText(value);
-				status.textContent = status.dataset.success;
-				action = 'copy';
+				status.textContent = status.dataset.success + ' · ' + value;
+				action = value.includes('@') ? 'copy-email' : 'copy-wechat';
 			} catch {
 				status.textContent = value;
 				const range = document.createRange();

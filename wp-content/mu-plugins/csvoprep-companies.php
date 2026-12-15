@@ -195,10 +195,20 @@ add_action( 'wp', static function () {
 			return $html;
 		}
 		$tags = new \WP_HTML_Tag_Processor( $html );
-		if ( $tags->next_tag( 'IMG' ) ) {
-			$tags->add_class( 'cs-lead' );
-			$tags->set_attribute( 'loading', 'eager' );
-			$tags->set_attribute( 'fetchpriority', 'high' );
+		$first = true;
+		while ( $tags->next_tag( 'IMG' ) ) {
+			if ( $first ) {
+				$tags->add_class( 'cs-lead' );
+				$tags->set_attribute( 'loading', 'eager' );
+				$tags->set_attribute( 'fetchpriority', 'high' );
+				$first = false;
+			} else {
+				$tags->set_attribute( 'loading', 'lazy' );
+				$tags->remove_attribute( 'fetchpriority' );
+			}
+			if ( $tags->get_attribute( 'srcset' ) ) {
+				$tags->set_attribute( 'sizes', ( $tags->has_class( 'cs-lead' ) ? '' : 'auto, ' ) . '(max-width: 768px) 92vw, (max-width: 1200px) 62vw, 740px' );
+			}
 		}
 		return $tags->get_updated_html() . further_reading( $post );
 	}, 30 );

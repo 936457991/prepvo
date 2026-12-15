@@ -77,7 +77,7 @@ add_action( 'wp', static function () {
 	}, 25 );
 
 	// Expire the affected public HTML once per release, including translated and paged URLs.
-	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '8', false ) ) {
+	if ( has_action( 'litespeed_purge' ) && update_option( 'csvoprep_site_layout_version', '9', false ) ) {
 		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
 	}
 } );

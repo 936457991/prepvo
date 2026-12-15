@@ -42,7 +42,10 @@ add_filter( 'generate_element_display', static function ( $show, $id ) {
 
 function article_card( $post ) {
 	$title = get_the_title( $post );
-	$image = get_the_post_thumbnail( $post, 'medium', array( 'alt' => '', 'loading' => 'lazy' ) );
+	// These previews are only 148px tall. Avoid the browser selecting full
+	// screenshots from the original WordPress srcset for a wide card.
+	$thumb = wp_get_attachment_image_src( get_post_thumbnail_id( $post ), 'medium' );
+	$image = $thumb ? sprintf( '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">', esc_url( $thumb[0] ), $thumb[1], $thumb[2] ) : '';
 	return sprintf(
 		'<article class="cs-card"><a href="%s">%s<span><time datetime="%s">%s</time><strong>%s</strong></span></a></article>',
 		esc_url( get_permalink( $post ) ), $image, esc_attr( get_the_date( 'c', $post ) ),
@@ -66,12 +69,11 @@ function directory_links() {
 	return $html . '</nav>';
 }
 
-add_filter( 'aioseo_sitemap_exclude_terms', static function ( $ids ) {
-	$term = get_term( 1, 'category' );
-	if ( $term instanceof \WP_Term && 'uncategorized' === $term->slug ) {
-		$ids[] = 1;
-	}
-	return $ids;
+// Excluding a term at the query level would also exclude its posts.
+add_filter( 'aioseo_sitemap_terms', static function ( $entries ) {
+	return array_values( array_filter( $entries, static function ( $entry ) {
+		return '/en/category/uncategorized/' !== wp_parse_url( $entry['loc'] ?? '', PHP_URL_PATH );
+	} ) );
 } );
 
 add_action( 'wp', static function () {

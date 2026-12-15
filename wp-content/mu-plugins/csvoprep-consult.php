@@ -55,12 +55,12 @@ function pricing_content( $html ) {
 
 function contact_content( $html ) {
 	$email = 'caoxinyi945@gmail.com';
-	$wechat = (string) get_option( 'csvoprep_wechat_id', '' );
+	$wechat = (string) get_option( 'csvoprep_wechat_id', 'www521314net' );
 	$copy = local_text( '复制邮箱', '複製信箱', 'Copy email' );
 	$save = local_text( '保存微信二维码', '儲存微信 QR Code', 'Save WeChat QR code' );
-	$buttons = '<div class="cs-contact"><a href="mailto:' . esc_attr( $email ) . '">' . esc_html( local_text( '发送邮件', '傳送郵件', 'Email us' ) ) . '</a>';
-	$buttons .= '<button type="button" data-copy="' . esc_attr( $email ) . '">' . esc_html( $copy ) . '</button>';
+	$buttons = '<div class="cs-contact" id="contact-options">';
 	if ( '' !== $wechat ) {
+		$buttons .= '<strong class="cs-id">' . esc_html( local_text( '微信号 ', '微信 ID ', 'WeChat ID ' ) ) . '<bdi>' . esc_html( $wechat ) . '</bdi></strong>';
 		$buttons .= '<button type="button" data-copy="' . esc_attr( $wechat ) . '">' . esc_html( local_text( '复制微信号', '複製微信 ID', 'Copy WeChat ID' ) ) . '</button>';
 	}
 	$images = new \WP_HTML_Tag_Processor( $html );
@@ -71,6 +71,8 @@ function contact_content( $html ) {
 			break;
 		}
 	}
+	$buttons .= '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( local_text( '发送邮件', '傳送郵件', 'Email us' ) ) . '</a>';
+	$buttons .= '<button type="button" data-copy="' . esc_attr( $email ) . '">' . esc_html( $copy ) . '</button>';
 	$buttons .= '<span class="cs-status" role="status" data-success="' . esc_attr( local_text( '已复制', '已複製', 'Copied' ) ) . '"></span></div>';
 	return $buttons . $html;
 }
@@ -81,6 +83,13 @@ add_action( 'wp', static function () {
 	}
 	$contact = translated_page( 19 );
 	$price = translated_page( 22 );
+	if ( $price ) {
+		page_meta( local_text( '服务与价格', '服務與價格', 'Services and pricing' ), local_text(
+			'查看 CSVOPrep 的 OA 笔试辅导、模拟面试与求职辅导费用，了解服务内容和预约前需要确认的事项。',
+			'查看 CSVOPrep 的 OA 筆試輔導、模擬面試與求職輔導費用，瞭解服務內容和預約前需要確認的事項。',
+			'Compare CSVOPrep fees for coding assessments, mock interviews and career coaching, and find out what to confirm before booking.'
+		) );
+	}
 	if ( $price || $contact ) {
 		add_filter( 'the_content', static function ( $html ) use ( $contact ) {
 			if ( ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
