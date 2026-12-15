@@ -21,6 +21,12 @@ add_action( 'wp', static function () {
 		'en' => 'Explore online assessments and interview experiences at technology companies, including coding rounds, system design and practical preparation tips.',
 	);
 	page_meta( $titles[ $lang ], $descriptions[ $lang ] );
+	$page = filter_input( INPUT_GET, 'query-b12f6a3a-page', FILTER_VALIDATE_INT );
+	if ( $page > 1 ) {
+		$url = add_query_arg( 'query-b12f6a3a-page', $page, get_permalink( get_queried_object_id() ) );
+		add_filter( 'aioseo_canonical_url', static fn() => $url, 30 );
+		add_filter( 'aioseo_title', static fn() => $titles[ $lang ] . ' · ' . $page . ' - CSVOPrep', 30 );
+	}
 	add_filter( 'generate_show_title', '__return_true', 30 );
 	add_filter( 'litespeed_media_lazy_img_cls_excludes', static function ( $classes ) {
 		$classes[] = 'gb-media-46f33b3d';
@@ -42,7 +48,7 @@ add_action( 'wp', static function () {
 			$images->set_attribute( 'loading', ++$count <= 3 ? 'eager' : 'lazy' );
 			$images->set_attribute( 'sizes', '(max-width: 600px) 94vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );
 		}
-		return str_replace(
+		return directory_links() . str_replace(
 			array( '>阅读更多</a>', '>Previous</a>', '>Next</a>' ),
 			array_map( static fn( $label ) => '>' . $label . '</a>', $labels[ $lang ] ),
 			$images->get_updated_html()
