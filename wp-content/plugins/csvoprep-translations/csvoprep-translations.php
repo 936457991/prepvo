@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CSVOPrep 文章翻译工作簿
  * Description: 导出待翻译文章，校验并发布关联的英文和台湾繁体译文。
- * Version: 1.3.1
+ * Version: 1.4.0
  * Requires at least: 6.9
  * Requires PHP: 7.4
  */
@@ -99,7 +99,8 @@ function admin_page() {
 		echo '<p>' . esc_html( $e->getMessage() ) . '</p></div>';
 		return;
 	}
-	wp_enqueue_script( 'csvoprep-translation-import', plugins_url( 'import.js', __FILE__ ), array(), '1.1.0', true );
+	wp_enqueue_style( 'csvoprep-translation-import', plugins_url( 'import.css', __FILE__ ), array(), '1.4.0' );
+	wp_enqueue_script( 'csvoprep-translation-import', plugins_url( 'import.js', __FILE__ ), array(), '1.4.0', true );
 	$articles = iterator_to_array( pending( $langs ) );
 	$batches = array_chunk( array_keys( $articles ), EXPORT_BATCH_SIZE );
 	if ( $articles ) {
@@ -148,12 +149,17 @@ function admin_page() {
 			</form>
 		</details>
 	<?php endif; ?>
-	<h2>导入并发布译文</h2>
-	<p>上传填好的 Excel，校验通过后直接发布新译文。已有草稿只同步分类和固定链接，已发布的译文会跳过。</p>
+	<h2>导入译文</h2>
+	<p>新译文校验通过后直接发布。重复导入会覆盖对应语言的标题、摘要、正文和 SEO 描述，草稿和已发布文章均保留原状态。</p>
+	<p>只更新一种语言时，另一列请整列留空或保留「已有译文」。</p>
 	<form id="csvoprep-import" enctype="multipart/form-data" method="post">
-		<?php wp_nonce_field( 'csvoprep_translate', 'security' ); ?>
-		<label>翻译工作簿 <input type="file" name="workbook" accept=".xlsx" required></label>
-		<?php submit_button( '校验并发布译文', 'primary', 'submit', false ); ?>
+		<input type="hidden" name="security" value="<?php echo esc_attr( wp_create_nonce( 'csvoprep_translate' ) ); ?>">
+		<label class="csvoprep-drop">
+			<strong>将翻译工作簿拖到这里，或点击选择文件</strong>
+			<span class="description">一次选择一个 .xlsx 文件，可重复上传同名文件</span>
+			<input type="file" name="workbook" accept=".xlsx" required>
+		</label>
+		<?php submit_button( '校验并导入译文', 'primary', 'csvoprep-submit-import', false ); ?>
 	</form>
 	<p id="csvoprep-status" role="status"></p><ul id="csvoprep-results"></ul></div>
 	<?php
@@ -262,16 +268,30 @@ function save_translation( $post, $lang, $id, $fields = array(), $description = 
 			throw new RuntimeException( '无法读取 Permalink Manager 路径。' );
 		}
 		$permalink_manager_uris = (array) maybe_unserialize( $option );
-		if ( $id ) {
+		$existing = (bool) $id;
+		if ( $existing ) {
 			$status = $wpdb->get_var( $wpdb->prepare( "SELECT post_status FROM $wpdb->posts WHERE ID = %d FOR UPDATE", $id ) );
-			if ( 'draft' !== $status || ! current_user_can( 'edit_post', $id ) || pll_get_post_language( $id ) !== $lang ) {
+			$allowed = $publish ? array( 'draft', 'publish' ) : array( 'draft' );
+			if ( ! in_array( $status, $allowed, true ) || ! current_user_can( 'edit_post', $id ) ||
+				pll_get_post_language( $id ) !== $lang || (int) pll_get_post( $post->ID, $lang ) !== $id ) {
 				throw new RuntimeException( '译文已变更或无权编辑，请刷新后重试。' );
+			}
+			if ( $fields ) {
+				$updated = wp_update_post( wp_slash( array( 'ID' => $id ) + $fields ), true );
+				if ( is_wp_error( $updated ) ) {
+					throw new RuntimeException( $updated->get_error_message() );
+				}
+				if ( ! $updated || get_post_status( $id ) !== $status ) {
+					throw new RuntimeException( '更新译文失败或发布状态发生变化。' );
+				}
 			}
 		} else {
 			$id = insert_linked_draft( $post, $lang, $fields );
 		}
-		sync_permalink( $post, $id, $lang );
-		sync_categories( $post, $id, $lang );
+		if ( ! $existing || 'draft' === $status ) {
+			sync_permalink( $post, $id, $lang );
+			sync_categories( $post, $id, $lang );
+		}
 		if ( null !== $description ) {
 			$model = \AIOSEO\Plugin\Common\Models\Post::getPost( $id );
 			$model->description = $description;
@@ -281,7 +301,7 @@ function save_translation( $post, $lang, $id, $fields = array(), $description = 
 			}
 			do_action( 'aioseo_insert_post', $id );
 		}
-		if ( $publish ) {
+		if ( $publish && ! $existing ) {
 			// Publish after the language, categories, permalink and SEO metadata are ready.
 			$updated = wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ), true );
 			if ( is_wp_error( $updated ) ) {
@@ -307,6 +327,27 @@ function save_translation( $post, $lang, $id, $fields = array(), $description = 
 		}
 		throw $e;
 	}
+}
+
+function update_translation( $post, $lang, $target, $segments, $fields, $description ) {
+	// Leave fields with no source segments (e.g. a manual excerpt) alone.
+	$fields = array_intersect_key( $fields, array_flip( array_column( $segments, 'field' ) ) );
+	$current = get_post( $target, ARRAY_A );
+	if ( ! $current || ! current_user_can( 'edit_post', $target ) ) {
+		throw new RuntimeException( '译文不存在或无权编辑。' );
+	}
+	$changes = array_diff_assoc( $fields, $current );
+	if ( null !== $description && \AIOSEO\Plugin\Common\Models\Post::getPost( $target )->description === $description ) {
+		$description = null;
+	}
+	if ( ! $changes && null === $description ) {
+		if ( 'draft' === $current['post_status'] ) {
+			save_translation( $post, $lang, $target );
+		}
+		return false;
+	}
+	save_translation( $post, $lang, $target, $changes, $description, true );
+	return true;
 }
 
 function import_article( $group, $publish = true ) {
@@ -367,13 +408,18 @@ function import_article( $group, $publish = true ) {
 			$lang = $langs[ $locale ];
 			$target = (int) pll_get_post( $id, $lang );
 			try {
-				if ( $target && 'draft' === get_post_status( $target ) ) {
+				$state = $target ? get_post_status( $target ) : false;
+				// The draft REST endpoint must never overwrite an existing translation.
+				$values = array_map( 'trim', array_column( $rows, $column ) );
+				$replace = $target && $publish && in_array( $state, array( 'draft', 'publish' ), true ) &&
+					array_diff( $values, array( '', DONE ) );
+				if ( ! $replace && 'draft' === $state ) {
 					save_translation( $post, $lang, $target );
 					$outcome = 'synced';
 					$message = "$label 已同步草稿 #$target 的分类和固定链接";
-				} elseif ( $target ) {
+				} elseif ( ! $replace && $target ) {
 					$outcome = 'existing';
-					$message = "$label 已有译文，已跳过";
+					$message = "$label 已保留译文 #$target";
 				} else {
 					$fields = translated_fields( $post, $segments, $rows, $column );
 					$translated_seo = null;
@@ -388,9 +434,19 @@ function import_article( $group, $publish = true ) {
 							$fields[ $field ] = localize_links( $fields[ $field ], $post, $lang );
 						}
 					}
-					$target = save_translation( $post, $lang, 0, $fields, $translated_seo, $publish );
-					$outcome = $publish ? 'published' : 'created';
-					$message = $publish ? "$label 已发布 #$target" : "$label 已创建草稿 #$target";
+					if ( $target ) {
+						if ( update_translation( $post, $lang, $target, $segments, $fields, $translated_seo ) ) {
+							$outcome = 'updated';
+							$message = 'draft' === $state ? "$label 已更新草稿 #$target" : "$label 已更新译文 #{$target}（已发布）";
+						} else {
+							$outcome = 'existing';
+							$message = "$label 译文 #$target 内容无变化";
+						}
+					} else {
+						$target = save_translation( $post, $lang, 0, $fields, $translated_seo, $publish );
+						$outcome = $publish ? 'published' : 'created';
+						$message = $publish ? "$label 已发布 #$target" : "$label 已创建草稿 #$target";
+					}
 				}
 				$status[ $locale ] = array(
 					'outcome' => $outcome, 'message' => $message,

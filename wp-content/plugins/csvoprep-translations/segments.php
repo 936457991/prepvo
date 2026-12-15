@@ -130,7 +130,7 @@ function translated_fields( $post, $segments, $rows, $column ) {
 	}
 	foreach ( array_reverse( $segments, true ) as $id => $segment ) {
 		$value = $rows[ $id ][ $column ];
-		if ( '' === trim( $value ) || DONE === $value ) {
+		if ( '' === trim( $value ) || DONE === trim( $value ) ) {
 			throw new RuntimeException( "$id 缺少译文。" );
 		}
 		preg_match_all( '/⟦\d+⟧/u', $value, $matches );

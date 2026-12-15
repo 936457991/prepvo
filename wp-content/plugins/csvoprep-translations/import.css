@@ -1,0 +1,28 @@
+#csvoprep-import .csvoprep-drop {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	max-width: 620px;
+	margin: 12px 0;
+	padding: 24px 16px;
+	border: 2px dashed #8c8f94;
+	border-radius: 4px;
+	background: #fff;
+	text-align: center;
+	cursor: pointer;
+}
+
+#csvoprep-import .csvoprep-drop:is(:hover, :focus-within, .is-dragging) {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	background: #f0f6fc;
+}
+
+#csvoprep-import .csvoprep-drop.is-dragging {
+	border-style: solid;
+}
+
+#csvoprep-import input[type="file"] {
+	max-width: 100%;
+}
