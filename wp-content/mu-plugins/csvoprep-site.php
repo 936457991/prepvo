@@ -12,6 +12,11 @@ defined( 'ABSPATH' ) || exit;
 // HTML, asset and media optimizations available to LiteSpeed.
 add_filter( 'litespeed_conf_load_option_guest_optm', '__return_false' );
 add_filter( 'litespeed_conf_load_option_optm-ucss', '__return_false' );
+// The versioned layout stylesheet must remain available through LiteSpeed rebuilds.
+add_filter( 'litespeed_optimize_css_excludes', static function ( $files ) {
+	$files[] = 'csvoprep-site.css';
+	return $files;
+} );
 
 function language() {
 	$locale = function_exists( 'pll_current_language' ) ? pll_current_language( 'locale' ) : get_locale();
@@ -76,17 +81,10 @@ add_action( 'wp', static function () {
 		);
 	}, 25 );
 
-	// For page-only releases, keep unrelated articles warm. If a site skipped
-	// the previous layout release, also refresh translated and paged URLs.
-	$version = '11';
+	// Refresh cached HTML that still points to a missing optimized stylesheet.
+	$version = '12';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
-		if ( '11' === $version && '10' === $previous && has_action( 'litespeed_purge_post' ) ) {
-			foreach ( array( 2756, 3891, 3893 ) as $id ) {
-				do_action( 'litespeed_purge_post', $id );
-			}
-		} else {
-			do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
-		}
+		do_action( 'litespeed_purge', array( 'F', 'H', 'page', 'post' ) );
 	}
 } );
