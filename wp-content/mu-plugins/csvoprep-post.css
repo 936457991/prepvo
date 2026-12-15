@@ -205,6 +205,22 @@
 	margin-top: 0.6em;
 }
 
+@media (min-width: 769px) {
+	/* Keep the sidebar below the 65px navigation and the optional WordPress toolbar. */
+	.single-post .inside-right-sidebar {
+		--sidebar-top: calc(65px + 16px + var(--wp-admin--admin-bar--height, 0px));
+		position: sticky;
+		top: var(--sidebar-top);
+		max-height: calc(100vh - var(--sidebar-top) - 16px);
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+
+	/* Trim trailing space inside the scroll area. */
+	.inside-right-sidebar > p:empty { display: none; }
+	.single-post .inside-right-sidebar > .gb-element-6f418cf9 { margin-bottom: 0; }
+}
+
 /* Existing GenerateBlocks search, contact and related-post panels. */
 .inside-right-sidebar > :is(.gb-element-ca749091, .gb-element-6f418cf9),
 .inside-article > .gb-element-ad2f16b5 {
@@ -216,6 +232,16 @@
 
 .inside-right-sidebar > :is(.gb-element-ca749091, .gb-element-6f418cf9) {
 	margin-bottom: 18px;
+}
+
+@media (min-width: 769px) and (max-height: 820px) {
+	.inside-right-sidebar > :is(.gb-element-ca749091, .gb-element-6f418cf9) {
+		padding: 16px;
+	}
+
+	.inside-right-sidebar .wp-image-3269 {
+		max-width: min(100%, max(160px, 23vh));
+	}
 }
 
 .inside-right-sidebar .gb-element-6f418cf9 > h3 {
