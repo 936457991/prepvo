@@ -55,6 +55,9 @@ function article_card( $post ) {
 }
 
 function directory_links() {
+	// Compare canonical destinations so pagination never loses the current topic.
+	$id = get_queried_object_id();
+	$current = is_category() ? get_category_link( $id ) : get_permalink( $id );
 	$links = array( local_url( 'blog/' ) => local_text( '全部案例', '全部案例', 'All experiences' ) );
 	foreach ( array( 16 => 'OA', 17 => 'VO' ) as $id => $label ) {
 		$term = function_exists( 'pll_get_term' ) ? pll_get_term( $id ) : $id;
@@ -65,7 +68,8 @@ function directory_links() {
 	}
 	$html = '<nav class="cs-topics" aria-label="' . esc_attr( local_text( '按主题浏览', '依主題瀏覽', 'Browse topics' ) ) . '">';
 	foreach ( apply_filters( 'csvoprep_topics', $links ) as $url => $label ) {
-		$html .= '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+		$active = $current === $url ? ' aria-current="page"' : '';
+		$html .= '<a href="' . esc_url( $url ) . '"' . $active . '>' . esc_html( $label ) . '</a>';
 	}
 	return $html . '</nav>';
 }

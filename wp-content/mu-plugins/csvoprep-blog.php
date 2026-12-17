@@ -46,12 +46,18 @@ add_action( 'wp', static function () {
 		$count  = 0;
 		while ( $images->next_tag( array( 'tag_name' => 'IMG', 'class_name' => 'gb-media-46f33b3d' ) ) ) {
 			$images->set_attribute( 'loading', ++$count <= 3 ? 'eager' : 'lazy' );
-			$images->set_attribute( 'sizes', '(max-width: 600px) 94vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );
+			$images->set_attribute( 'sizes', '(max-width: 600px) 26vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );
 		}
+		// Separate the translated label from the date so compact rows can omit it.
+		$html = preg_replace(
+			'~(<p\b[^>]*\bgb-text-52b92314\b[^>]*>)([^<]*?)(\d{4}-\d{2}-\d{2})</p>~',
+			'$1<span>$2</span><time datetime="$3">$3</time></p>',
+			$images->get_updated_html()
+		);
 		return directory_links() . str_replace(
 			array( '>阅读更多</a>', '>Previous</a>', '>Next</a>' ),
 			array_map( static fn( $label ) => '>' . $label . '</a>', $labels[ $lang ] ),
-			$images->get_updated_html()
+			$html
 		);
 	}, 20 );
 
@@ -86,6 +92,7 @@ add_action( 'wp', static function () {
 				background: white;
 			}
 			#latest-article .gb-element-8ba48021 { flex: 1; }
+			#latest-article .gb-text-52b92314 { gap: .25em; }
 			/* Override the two-line WPCode rules only in the case list. */
 			#latest-article .gb-loop-item .length-limit {
 				display: block !important;
@@ -109,8 +116,44 @@ add_action( 'wp', static function () {
 				#latest-article .gb-looper-e75fb7a3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 			}
 			@media (max-width: 600px) {
+				.inside-article > .entry-header { padding-inline: 16px; }
 				#latest-article .gb-query-loop-pagination :is(.page-numbers, .gb-text) { padding: 10px; }
 				#latest-article .gb-element-733c2acb { padding: 16px; }
+				#latest-article .gb-looper-e75fb7a3 { gap: 0; }
+				#latest-article .gb-loop-item {
+					position: relative;
+					flex-direction: row;
+					align-items: center;
+					gap: 14px;
+					padding: 16px 0;
+					background: white;
+					border: 0;
+					border-bottom: 1px solid #dee6ef;
+					border-radius: 0;
+					box-shadow: none;
+					transform: none;
+					transition: none;
+				}
+				#latest-article .gb-loop-item:first-child { border-top: 1px solid #dee6ef; }
+				#latest-article .gb-loop-item > a { flex: 0 0 26%; min-width: 0; }
+				#latest-article .gb-media-46f33b3d { height: 76px; margin: 0; border-radius: 6px; }
+				#latest-article .gb-element-8ba48021 { display: block; min-width: 0; padding: 0; text-align: left; }
+				#latest-article .gb-text-52b92314 { display: block; text-align: left; font-size: 13px; line-height: 1.4; color: #526882; margin: 0 0 5px; }
+				#latest-article .gb-text-52b92314 > span { display: none; }
+				/* WPCode forces both the excerpt and the button to display. */
+				#latest-article .gb-loop-item .gb-text-945867ce,
+				#latest-article .gb-loop-item p.expert { display: none !important; }
+				#latest-article .gb-loop-item .length-limit {
+					font-size: 16px;
+					font-weight: 600;
+					text-align: left;
+					text-wrap: pretty;
+					margin: 0;
+					overflow: visible !important;
+				}
+				/* Extend the native title link to the full row. */
+				#latest-article .length-limit a::after { content: ""; position: absolute; inset: 0; }
+				#latest-article .gb-loop-item:focus-within { outline: 2px solid #185aab; outline-offset: -2px; }
 			}
 		' );
 	}, 20 );

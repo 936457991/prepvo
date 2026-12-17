@@ -16,36 +16,49 @@ add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
 			cursor: pointer;
 			color: #2271b1;
 			width: fit-content;
-			font-size: 12px;
-			padding-block: 3px;
+			font-size: 13px;
+			line-height: 1.65;
+			padding-block: 5px;
 		}
 		.csvoprep-page-translations > summary:hover { text-decoration: underline; }
 		.wp-list-table .csvoprep-translations {
 			width: 100%;
+			table-layout: fixed;
 			margin-block-start: 4px;
-			border-inline-start: 1px solid #c3c4c7;
+			border-inline-start: 2px solid #c3d6eb;
 			border-spacing: 0;
 			text-align: start;
 		}
 		.csvoprep-translations > tbody > tr.iedit > :not(.check-column, .column-title),
 		.csvoprep-translations > tr.iedit > :not(.check-column, .column-title) { display: none; }
 		.wp-list-table .csvoprep-translations .check-column {
-			padding: 4px;
-			width: 20px;
+			padding: 5px 6px 2px;
+			width: 22px;
 			vertical-align: top;
 		}
 		.wp-list-table .csvoprep-translations .check-column input { margin: 0; }
 		.wp-list-table .csvoprep-translations .column-title {
-			padding: 3px 0;
-			font-size: 12px;
+			padding: 3px 0 2px;
+			font-size: 13px;
 			width: auto;
+			vertical-align: top;
 			overflow-wrap: anywhere;
 		}
 		.wp-list-table .csvoprep-translations .row-title {
-			font-size: 12px !important;
+			font-size: 13px !important;
+			line-height: 1.45;
 			font-weight: normal;
 		}
-		.csvoprep-translations .language { margin-inline-end: .5em; color: #50575e; }
+		.csvoprep-translations .language {
+			display: inline-block;
+			margin-inline-end: .5em;
+			padding: 1px 5px;
+			border-radius: 4px;
+			background: #e2edf8;
+			color: #234561;
+			font-size: 12px;
+			line-height: 1.45;
+		}
 		.wp-list-table .csvoprep-translations .row-actions,
 		.wp-list-table .csvoprep-translations .editinline { font-size: 12px; }
 		.wp-list-table .csvoprep-translations .row-actions { position: static; }
@@ -54,13 +67,14 @@ add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
 			.wp-list-table.posts {
 				table-layout: auto;
 			}
-			.wp-list-table.posts .column-title {
+			/* The nested table only needs a checkbox and the remaining width for its title. */
+			.wp-list-table.posts > :is(thead, tbody, tfoot) > tr > .column-title {
 				width: 32%;
 			}
-			.wp-list-table.posts td.column-title > strong {
+			.wp-list-table.posts > tbody > tr > td.column-title > strong {
 				contain: inline-size;
 			}
-			.wp-list-table.posts td.column-title > strong > :first-child:is(.row-title, span) {
+			.wp-list-table.posts > tbody > tr > td.column-title > strong > :first-child:is(.row-title, span) {
 				display: inline-block;
 				max-width: 100%;
 				overflow: hidden;
@@ -68,7 +82,7 @@ add_action( 'admin_enqueue_scripts', static function ( $hook_suffix ) {
 				white-space: nowrap;
 				vertical-align: bottom;
 			}
-			.wp-list-table.posts td.column-title > strong > :first-child:is(.row-title, span):is(:hover, :focus) {
+			.wp-list-table.posts > tbody > tr > td.column-title > strong > :first-child:is(.row-title, span):is(:hover, :focus) {
 				white-space: normal;
 				overflow-wrap: anywhere;
 			}

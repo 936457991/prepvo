@@ -82,13 +82,13 @@ add_action( 'wp', static function () {
 		);
 	}, 25 );
 
-	// Refresh translated article lists, including paged archives and related posts.
-	$version = '14';
+	// Refresh the case directory, company pages and category archives in all languages.
+	$version = '15';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
-		$tags = array( 'H', 'page', 'post', 'category', 'tag', 'author', 'day', 'month', 'year' );
-		if ( '13' !== $previous ) {
-			$tags[] = 'F';
+		$tags = array( 'page', 'category' );
+		if ( '14' !== $previous ) {
+			$tags = array_merge( $tags, array( 'F', 'H', 'post', 'tag', 'author', 'day', 'month', 'year' ) );
 		}
 		do_action( 'litespeed_purge', $tags );
 	}

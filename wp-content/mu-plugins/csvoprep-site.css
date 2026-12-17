@@ -6,8 +6,13 @@
 .cs-archive h1 { font-size: clamp(23px, 3vw, 32px); margin-bottom: 10px; }
 .cs-topics { display:flex; flex-wrap:wrap; gap:8px; margin: 16px 0; }
 .cs-topics a { font-size:14px; font-weight:600; color:#124c86; background:#edf5ff; padding:8px 13px; border-radius:7px; }
+.cs-topics a[aria-current="page"] { background:#185aab; color:white; }
 .cs-topics a:hover, .cs-topics a:focus-visible { background:#134f90; color:white; }
+.cs-topics a:focus-visible { outline:2px solid #134f90; outline-offset:2px; }
 .inside-article > .entry-content > .cs-topics:has(+ #latest-article) { padding-inline: 20px; }
+@media (max-width: 600px) {
+	.inside-article > .entry-content > .cs-topics:has(+ #latest-article) { padding-inline: 16px; margin: 14px 0 0; }
+}
 .inside-article:has(.cs-grid, .cs-note, .cs-contact) .entry-title { font-size:clamp(24px, 3vw, 32px); line-height:1.32; text-wrap:balance; }
 .cs-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:16px; }
 .cs-grid .cs-card { margin:0; border:1px solid #dce5ef; border-radius:10px; overflow:hidden; background:white; }
@@ -19,6 +24,8 @@
 .cs-card strong { font-size:16px; line-height:1.5; }
 .cs-archive .nav-links { display:flex; gap:12px; flex-wrap:wrap; }
 @media (max-width: 660px) {
+	.cs-topics { gap:7px; }
+	.cs-topics a { padding-inline:12px; }
 	.cs-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
 	.cs-card a { display:flex; align-items:center; }
 	.cs-card img { flex:0 0 29%; width:29%; height:105px; }
