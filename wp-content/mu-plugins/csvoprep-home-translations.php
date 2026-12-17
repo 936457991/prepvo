@@ -1,97 +1,106 @@
 <?php
 /**
  * Plugin Name: CSVOPrep homepage translations (December 2026)
- * Description: One-time import of the two translated homepages when an administrator visits the dashboard.
+ * Description: Copy the reviewed front page blocks into the two existing translations once.
  */
 
 namespace CSVOPrep\HomeTranslations;
 
 defined( 'ABSPATH' ) || exit;
 
+const SOURCE_ID = 2756;
+const TARGETS   = array( 3891 => 'en', 3893 => 'zh-TW' );
+const BACKUP    = 'csvoprep_home_before_block_sync_20261218_';
+
 /**
- * Use the translated page's existing blocks, links, artwork and tab controls.
- * The translation rows follow the saved reading order. Reject any structural mismatch.
+ * Translate only text tokens in a copy of the original Gutenberg markup. Preserve
+ * the original line breaks, list-item blocks, image IDs, SVGs, tabs and block styles.
  */
-function translated_content( string $html, array $rows ): ?string {
-	$pattern = '~<!--.*?-->(*SKIP)(*F)|(<(h[1-4]|p|ul|a(?=\b[^>]*wp-block-button__link)|span(?=\b[^>]*gb-text))\b[^>]*>)(.*?)(</\2>)~s';
-	$index = 0;
-	$valid = true;
-	$result = preg_replace_callback( $pattern, static function ( $match ) use ( $rows, &$index, &$valid ) {
-		list( , $open, $tag, $old, $close ) = $match;
-		list( $expected, $text ) = $rows[ $index++ ] ?? array( null, null );
-		if ( $tag !== $expected || empty( $text ) ) {
-			$valid = false;
-			return $match[0];
-		}
+function translated_content( string $source, array $rows, string $language ): ?string {
+	$lines = array();
+	foreach ( $rows as list( $tag, $text ) ) {
+		$parts = 'ul' === $tag ? $text : preg_split( '/\n+/', $text );
+		array_push( $lines, ...$parts );
+	}
 
-		if ( 'ul' === $tag ) {
-			// The source has more bullets than the old translations. Keep native list-item blocks.
-			$items = str_replace( array( '<!-- wp:list-item -->', '<!-- /wp:list-item -->' ), '', $old );
-			if ( ! is_array( $text ) || ! preg_match( '~^(?:\s*<li>[^<]*</li>)+\s*$~', $items ) ) {
-				$valid = false;
-				return $match[0];
-			}
-			$body = '';
-			foreach ( $text as $item ) {
-				$body .= '<!-- wp:list-item --><li>' . esc_html( $item ) . '</li><!-- /wp:list-item -->';
-			}
-		} else {
-			// Never remove nested links, media or child blocks.
-			if ( ! is_string( $text ) || preg_match( '~<(?!/?strong>|br\s*/?>)~i', $old ) ) {
-				$valid = false;
-				return $match[0];
-			}
-			$body = str_replace( "\n", '<br>', esc_html( $text ) );
-			if ( preg_match( '~^<strong>[^<]*</strong>$~s', trim( $old ) ) ) {
-				$body = '<strong>' . $body . '</strong>';
-			}
+	$html = new \WP_HTML_Tag_Processor( $source );
+	$original = array();
+	while ( $html->next_token() ) {
+		if ( '#text' !== $html->get_token_type() ) {
+			continue;
 		}
-		return $open . $body . $close;
-	}, $html );
+		$line = trim( $html->get_modifiable_text() );
+		if ( '' === $line ) {
+			continue;
+		}
+		$translation = $lines[ count( $original ) ] ?? '';
+		if ( '' === $translation || ! $html->set_modifiable_text( $translation ) ) {
+			return null;
+		}
+		$original[] = $line;
+	}
 
-	return $valid && 45 === $index && count( $rows ) === $index ? $result : null;
+	// Compare the reviewed text independently of WordPress typography and whitespace.
+	$letters = preg_replace( '/[^\p{L}\p{N}]+/u', '', implode( $original ) );
+	if ( count( $original ) !== count( $lines ) ||
+		'5aef2f8b9118a94f93e56a897a33c990c15b24acdff8463db21e0875e8cff98b' !== hash( 'sha256', $letters ) ) {
+		return null;
+	}
+
+	// Keep GenerateBlocks' serialized attributes in sync with its saved HTML.
+	$replace = array();
+	foreach ( array( 'contact_us/', 'price/', 'about_us/' ) as $path ) {
+		$replace[ 'https://csvoprep.com/' . $path ] = 'https://csvoprep.com/' . strtolower( $language ) . '/' . $path;
+	}
+	$labels = 'en' === $language
+		? array( 'Xuezhang portrait', 'Roger portrait', 'James portrait', 'Isaac portrait', 'VO case ' )
+		: array( '學長頭像', 'roger頭像', 'james頭像', 'isaac頭像', 'vo案例 ' );
+	foreach ( array( '学长头像', 'roger头像', 'james头像', 'isaac头像', 'vo案例 ' ) as $i => $label ) {
+		foreach ( array( 'alt="', '"alt":"' ) as $prefix ) {
+			$replace[ $prefix . $label ] = $prefix . $labels[ $i ];
+		}
+	}
+	return strtr( $html->get_updated_html(), $replace );
 }
 
-function import_page( int $id ): void {
+function import_page( int $id, string $source ): bool {
 	global $wpdb;
-	$language = array( 3891 => 'en', 3893 => 'zh-TW' )[ $id ] ?? null;
+	$language = TARGETS[ $id ] ?? null;
 	if ( ! $language ) {
-		return;
+		return false;
 	}
-	$key = 'csvoprep_home_before_translation_20261218_' . $id;
 	$page = get_post( $id );
-	if ( ! $page || 'page' !== $page->post_type || 'publish' !== $page->post_status ||
-		'2026-12-15 16:45:55' !== $page->post_modified || get_option( $key ) ||
-		! current_user_can( 'edit_post', $id ) || wp_check_post_lock( $id ) ) {
-		return;
+	if ( ! $page || $id !== (int) $page->ID || 'page' !== $page->post_type || 'publish' !== $page->post_status ||
+		'2026-12-15 16:45:55' !== $page->post_modified || $id !== (int) pll_get_post( SOURCE_ID, strtolower( $language ) ) ) {
+		return false;
 	}
 
-	$slug = pll_get_post_language( $id );
-	$locale = pll_get_post_language( $id, 'locale' );
-	if ( ! $slug || $id !== pll_get_post( 2756, $slug ) ||
-		( 'zh-TW' === $language ? 'zh_TW' !== $locale : ! str_starts_with( (string) $locale, 'en_' ) ) ) {
-		return;
+	$lock = get_post_meta( $id, '_edit_lock', true );
+	if ( (int) $lock > time() - 150 ) {
+		return false;
 	}
-
 	$copy = wp_json_file_decode( __DIR__ . "/home-translations/$language.json", array( 'associative' => true ) );
 	if ( empty( $copy['title'] ) || empty( $copy['content'] ) ) {
-		return;
+		return false;
 	}
-	$content = translated_content( $page->post_content, $copy['content'] );
+	$content = translated_content( $source, $copy['content'], $language );
 	if ( ! $content ) {
-		return;
+		error_log( 'CSVOPrep: source no longer matches the homepage translation for ' . $language );
+		return false;
 	}
 
-	// Retain an exact, non-autoloaded backup. Compare the saved fields again during the write.
+	// Store a separate non-autoloaded backup. Compare all original fields again at write time.
 	$before = array(
 		'ID'            => $id,
+		'post_type'     => 'page',
 		'post_status'   => 'publish',
 		'post_modified' => $page->post_modified,
 		'post_title'    => $page->post_title,
 		'post_content'  => $page->post_content,
 	);
+	$key = BACKUP . $id;
 	if ( ! add_option( $key, $before, '', false ) ) {
-		return;
+		return false;
 	}
 	$written = $wpdb->update( $wpdb->posts, array(
 		'post_title'        => $copy['title'],
@@ -99,25 +108,41 @@ function import_page( int $id ): void {
 		'post_modified'     => current_time( 'mysql' ),
 		'post_modified_gmt' => current_time( 'mysql', true ),
 	), $before );
-	if ( 1 === $written ) {
-		clean_post_cache( $id );
-		do_action( 'litespeed_purge_post', $id );
-	} else {
+	if ( 1 !== $written ) {
 		delete_option( $key );
+		return false;
 	}
+	clean_post_cache( $id );
+	do_action( 'litespeed_purge_post', $id );
+	return true;
 }
 
-add_action( 'load-index.php', static function () {
-	if ( ! current_user_can( 'manage_options' ) || ! function_exists( 'pll_get_post_language' ) ||
+// Run before the main query so the first render and GenerateBlocks CSS use the saved blocks.
+add_action( 'wp_loaded', static function () {
+	$done = 'csvoprep_home_block_sync_20261218';
+	if ( get_option( $done ) || ! function_exists( 'pll_get_post' ) ||
 		'csvoprep.com' !== wp_parse_url( site_url(), PHP_URL_HOST ) ) {
 		return;
 	}
-	$source = get_post( 2756 );
+	$source = get_post( SOURCE_ID );
 	if ( ! $source || '2026-12-17 21:58:05' !== $source->post_modified ||
 		'CSVOPrep 面试辅助 | VO辅助 | OA辅导 | 无Offer无费用' !== $source->post_title ||
-		'publish' !== $source->post_status || wp_check_post_lock( 2756 ) ) {
+		'page' !== $source->post_type || 'publish' !== $source->post_status ) {
 		return;
 	}
-	import_page( 3891 );
-	import_page( 3893 );
-} );
+	$complete = true;
+	foreach ( array_keys( TARGETS ) as $id ) {
+		$backup = get_option( BACKUP . $id );
+		if ( $backup ) {
+			// A concurrent request may still be between creating the backup and writing the post.
+			if ( get_post_field( 'post_modified', $id, 'raw' ) === $backup['post_modified'] ) {
+				$complete = false;
+			}
+		} elseif ( ! import_page( $id, $source->post_content ) ) {
+			$complete = false;
+		}
+	}
+	if ( $complete ) {
+		add_option( $done, 1 );
+	}
+}, 99 );

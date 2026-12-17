@@ -73,50 +73,50 @@
 	font-size: 16px;
 }
 
-/* The Simplified Chinese hero has a three-line heading and a longer introduction. */
-.home.page-id-2756 .gb-element-9eda365a {
+/* All three homepages use the same heading, introduction and button grid. */
+.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-element-9eda365a {
 	padding-block: clamp(32px, 5vw, 68px);
 }
-.home.page-id-2756 .gb-text-193bb6ca {
+.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-193bb6ca {
 	font-size: clamp(15px, 1.4vw, 17px);
 	margin-bottom: 14px;
 	text-wrap: balance;
 }
-.home.page-id-2756 .gb-text-e24a13ba {
+.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-e24a13ba {
 	font-size: clamp(20px, 5.8vw, 31px);
 	font-weight: 600;
 	line-height: 1.5;
 	color: #d7e6ff;
 	margin-bottom: 18px;
 }
-.home.page-id-2756 .gb-text-e24a13ba::first-line {
+.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-e24a13ba::first-line {
 	font-size: clamp(20px, calc((100vw - 48px) / 13), 40px);
 	font-weight: 700;
 	color: white;
 }
-.home.page-id-2756 .gb-text-169e8bed {
+.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-169e8bed {
 	font-size: 16px;
 	line-height: 1.8;
 	text-wrap: pretty;
 }
 @media (max-width: 390px) {
-	.home.page-id-2756 .gb-text-193bb6ca { font-size: clamp(12px, 4.4vw - 2px, 15px); }
+	.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-193bb6ca { font-size: clamp(12px, 4.4vw - 2px, 15px); }
 }
 @media (min-width: 1000px) {
-	.home.page-id-2756 .gb-element-9eda365a {
+	.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-element-9eda365a {
 		display: grid;
 		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 		column-gap: clamp(36px, 4vw, 60px);
 		align-content: center;
 	}
-	.home.page-id-2756 .gb-text-e24a13ba {
+	.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-e24a13ba {
 		font-size: clamp(26px, 2.5vw, 32px);
 		margin-bottom: 26px;
 	}
-	.home.page-id-2756 .gb-text-e24a13ba::first-line {
+	.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-e24a13ba::first-line {
 		font-size: clamp(33px, 3.35vw, 42px);
 	}
-	.home.page-id-2756 .gb-text-169e8bed {
+	.home:is(.page-id-2756, .page-id-3891, .page-id-3893) .gb-text-169e8bed {
 		grid-area: 1 / 2 / 4 / 3;
 		align-self: center;
 		border-left: 1px solid #c3d8ff40;
