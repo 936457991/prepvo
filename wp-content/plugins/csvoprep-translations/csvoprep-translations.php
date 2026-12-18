@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CSVOPrep 文章翻译工作簿
  * Description: 导出待翻译文章，校验并发布关联的英文和台湾繁体译文。
- * Version: 1.4.0
+ * Version: 1.4.1
  * Requires at least: 6.9
  * Requires PHP: 7.4
  */
@@ -100,7 +100,7 @@ function admin_page() {
 		return;
 	}
 	wp_enqueue_style( 'csvoprep-translation-import', plugins_url( 'import.css', __FILE__ ), array(), '1.4.0' );
-	wp_enqueue_script( 'csvoprep-translation-import', plugins_url( 'import.js', __FILE__ ), array(), '1.4.0', true );
+	wp_enqueue_script( 'csvoprep-translation-import', plugins_url( 'import.js', __FILE__ ), array(), '1.4.1', true );
 	$articles = iterator_to_array( pending( $langs ) );
 	$batches = array_chunk( array_keys( $articles ), EXPORT_BATCH_SIZE );
 	if ( $articles ) {
@@ -202,16 +202,22 @@ add_action( 'admin_post_csvoprep_translate_export', static function () {
 } );
 
 function read_upload( $file ) {
+	if ( in_array( $file['error'] ?? null, array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) ) {
+		throw new RuntimeException( '工作簿超过服务器上传大小限制，请分批导入。' );
+	}
 	if ( UPLOAD_ERR_OK !== ( $file['error'] ?? null ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
 		throw new RuntimeException( '上传失败，请检查文件大小后重试。' );
 	}
+	// admin-ajax.php and REST skip the normal admin.php memory adjustment.
+	wp_raise_memory_limit( 'admin' );
 	return read_workbook( $file['tmp_name'] );
 }
 
 add_action( 'wp_ajax_csvoprep_translate_read', static function () {
 	authorize();
 	try {
-		wp_send_json_success( read_upload( $_FILES['workbook'] ?? array() ) );
+		$articles = read_upload( $_FILES['workbook'] ?? array() );
+		wp_send_json_success( $articles, null, JSON_UNESCAPED_UNICODE );
 	} catch ( \Throwable $e ) {
 		wp_send_json_error( $e->getMessage() );
 	}
@@ -465,6 +471,7 @@ function import_article( $group, $publish = true ) {
 
 add_action( 'wp_ajax_csvoprep_translate_article', static function () {
 	authorize();
+	wp_raise_memory_limit( 'admin' );
 	try {
 		$group = json_decode( wp_unslash( $_POST['article'] ?? '' ), true );
 		wp_send_json_success( array_column( import_article( $group ), 'message' ) );

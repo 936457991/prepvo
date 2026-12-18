@@ -97,6 +97,14 @@ function xml_part( $zip, $path ) {
 	if ( ! $stat || $stat['size'] > 24 * 1024 * 1024 ) {
 		throw new RuntimeException( '工作簿缺少必要数据或工作表太大，请分批导入。' );
 	}
+	// Leave headroom for the XML buffer, parsed rows and WordPress's error response
+	// on hosts that do not allow raising the PHP limit.
+	if ( function_exists( 'wp_convert_hr_to_bytes' ) ) {
+		$limit = wp_convert_hr_to_bytes( ini_get( 'memory_limit' ) );
+		if ( $limit > 0 && $limit - memory_get_usage( true ) < 2 * $stat['size'] + 2 * MB_IN_BYTES ) {
+			throw new RuntimeException( 'PHP 可用内存不足，无法解压工作簿。请分批导入或提高 PHP 内存上限。' );
+		}
+	}
 	$data = $zip->getFromName( $path );
 	if ( false === $data || false !== stripos( $data, '<!DOCTYPE' ) || false !== strpos( $data, "\0" ) ) {
 		throw new RuntimeException( '工作簿 XML 格式不受支持。' );
@@ -170,6 +178,8 @@ function read_workbook( $file ) {
 			foreach ( xml_part( $zip, 'xl/sharedStrings.xml' )->si as $item ) {
 				$strings[] = cell_text( $item );
 			}
+			// The last SimpleXML child otherwise keeps the entire shared string tree alive.
+			unset( $item );
 		}
 		$hashes = array();
 		foreach ( sheet_rows( $zip, $sheets['使用说明'], $strings, 2 ) as list( $id, $hash ) ) {
