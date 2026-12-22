@@ -158,6 +158,68 @@
 	overflow-wrap: normal;
 }
 
+@media screen {
+	.entry-content pre.cs-code:not(:last-child) {
+		margin-bottom: 0;
+		border-radius: 6px 6px 0 0;
+		scroll-margin-top: 5rem;
+	}
+
+	.entry-content pre.cs-code-folded {
+		/* Keep the ninth line out of the bottom padding. */
+		box-sizing: border-box;
+		padding-bottom: 0;
+		max-height: calc(13.8em + 2px);
+		max-height: calc(8lh + 1em + 2px);
+		overflow-y: hidden;
+	}
+
+	.entry-content button.cs-code-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.65em;
+		width: 100%;
+		min-height: 44px;
+		margin: 0 0 var(--post-gap);
+		padding: 0.5em 1em;
+		border: 1px solid var(--post-line);
+		border-top: 0;
+		border-radius: 0 0 6px 6px;
+		background: var(--post-tint);
+		color: #185faa;
+		font-size: 0.875rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.cs-code-toggle::after {
+		content: '';
+		width: 0.45em;
+		height: 0.45em;
+		border: solid currentColor;
+		border-width: 0 2px 2px 0;
+		transform: translateY(-0.12em) rotate(45deg);
+	}
+
+	.cs-code-toggle[aria-expanded="true"]::after {
+		transform: translateY(0.12em) rotate(225deg);
+	}
+
+	.entry-content .cs-code-toggle:is(:hover, :focus-visible) {
+		background: #e9f1fb;
+	}
+
+	.entry-content .cs-code-toggle:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
+	}
+}
+
+@media print {
+	.cs-code-toggle { display: none; }
+}
+
 /* GeneratePress scrolls pre, and WordPress scrolls table blocks. Classic tables need their own scroll area. */
 .entry-content > table {
 	display: block;
