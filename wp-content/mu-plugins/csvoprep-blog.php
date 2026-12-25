@@ -8,8 +8,74 @@ namespace CSVOPrep\Site;
 
 defined( 'ABSPATH' ) || exit;
 
+const BLOG_PAGE_KEY = 'query-b12f6a3a-page';
+
+// The directory is a GenerateBlocks query on a static page, not a paged WP archive.
+function blog_page_size() {
+	$blocks = parse_blocks( get_queried_object()->post_content );
+	while ( $blocks ) {
+		$block = array_pop( $blocks );
+		if ( 'generateblocks/query' === $block['blockName'] && 'b12f6a3a' === ( $block['attrs']['uniqueId'] ?? '' ) ) {
+			return (int) ( $block['attrs']['query']['posts_per_page'] ?? get_option( 'posts_per_page' ) );
+		}
+		if ( ! empty( $block['innerBlocks'] ) ) {
+			array_push( $blocks, ...$block['innerBlocks'] );
+		}
+	}
+	return 0;
+}
+
+function paged_blog_links( $page, $title ) {
+	$base = get_permalink( get_queried_object_id() );
+	$size = blog_page_size();
+	if ( $size > 0 && function_exists( 'pll_count_posts' ) && $page > ceil( pll_count_posts( pll_current_language() ) / $size ) ) {
+		// The last page can disappear after a post is unpublished.
+		add_action( 'template_redirect', static function () use ( $base ) {
+			if ( wp_safe_redirect( $base, 302 ) ) {
+				exit;
+			}
+		} );
+		return;
+	}
+	$url  = add_query_arg( BLOG_PAGE_KEY, $page, $base );
+	$name = $title . ' · ' . $page . ' - CSVOPrep';
+	add_filter( 'aioseo_canonical_url', static fn() => $url, 30 );
+	add_filter( 'aioseo_title', static fn() => $name, 30 );
+	foreach ( array( 'aioseo_facebook_tags' => 'og:title', 'aioseo_twitter_tags' => 'twitter:title' ) as $hook => $key ) {
+		add_filter( $hook, static function ( $tags ) use ( $key, $name ) {
+			$tags[ $key ] = $name;
+			return $tags;
+		}, 30 );
+	}
+	add_filter( 'aioseo_schema_output', static function ( $nodes ) use ( $url, $base ) {
+		foreach ( $nodes as &$node ) {
+			if ( 'WebPage' === ( $node['@type'] ?? '' ) && $base === ( $node['url'] ?? '' ) ) {
+				$node['url'] = $url;
+				$node['@id'] = $url . '#webpage';
+			}
+		}
+		return $nodes;
+	} );
+
+	// Polylang uses the same translation URL for the language menu and hreflang.
+	// For a shorter translation, keep the menu usable but omit the false alternate.
+	add_filter( 'pll_translation_url', static function ( $link, $slug ) use ( $page, $size ) {
+		if ( ! $link || ( $size > 0 && $page > ceil( pll_count_posts( $slug ) / $size ) ) ) {
+			return $link;
+		}
+		return add_query_arg( BLOG_PAGE_KEY, $page, $link );
+	}, 20, 2 );
+	add_filter( 'pll_rel_hreflang_attributes', static function ( $links ) use ( $page ) {
+		$links = array_filter( $links, static function ( $link ) use ( $page ) {
+			wp_parse_str( (string) wp_parse_url( $link, PHP_URL_QUERY ), $args );
+			return (string) $page === ( $args[ BLOG_PAGE_KEY ] ?? '' );
+		} );
+		return count( $links ) > 1 ? $links : array();
+	} );
+}
+
 add_action( 'wp', static function () {
-	if ( ! translated_page( 2907 ) ) {
+	if ( is_admin() || wp_is_json_request() || is_feed() || ! translated_page( 2907 ) ) {
 		return;
 	}
 
@@ -21,17 +87,34 @@ add_action( 'wp', static function () {
 		'en' => 'Explore online assessments and interview experiences at technology companies, including coding rounds, system design and practical preparation tips.',
 	);
 	page_meta( $titles[ $lang ], $descriptions[ $lang ] );
-	$page = filter_input( INPUT_GET, 'query-b12f6a3a-page', FILTER_VALIDATE_INT );
+	$page = filter_input( INPUT_GET, BLOG_PAGE_KEY, FILTER_VALIDATE_INT );
 	if ( $page > 1 ) {
-		$url = add_query_arg( 'query-b12f6a3a-page', $page, get_permalink( get_queried_object_id() ) );
-		add_filter( 'aioseo_canonical_url', static fn() => $url, 30 );
-		add_filter( 'aioseo_title', static fn() => $titles[ $lang ] . ' · ' . $page . ' - CSVOPrep', 30 );
+		paged_blog_links( $page, $titles[ $lang ] );
 	}
 	add_filter( 'generate_show_title', '__return_true', 30 );
 	add_filter( 'litespeed_media_lazy_img_cls_excludes', static function ( $classes ) {
 		$classes[] = 'gb-media-46f33b3d';
 		return $classes;
 	} );
+
+	// Limit normalization to this pager. GenerateBlocks can copy tracking and cache
+	// parameters into its numbered links, including the link back to page one.
+	add_filter( 'render_block_generateblocks/element', static function ( $html, $block ) {
+		if ( 'b384802b' !== ( $block['attrs']['uniqueId'] ?? '' ) ) {
+			return $html;
+		}
+		$links = new \WP_HTML_Tag_Processor( $html );
+		$base  = get_permalink( get_queried_object_id() );
+		while ( $links->next_tag( 'A' ) ) {
+			wp_parse_str( (string) wp_parse_url( (string) $links->get_attribute( 'href' ), PHP_URL_QUERY ), $args );
+			if ( ! isset( $args[ BLOG_PAGE_KEY ] ) && ! $links->has_class( 'page-numbers' ) ) {
+				continue;
+			}
+			$number = filter_var( $args[ BLOG_PAGE_KEY ] ?? 1, FILTER_VALIDATE_INT );
+			$links->set_attribute( 'href', $number > 1 ? add_query_arg( BLOG_PAGE_KEY, $number, $base ) : $base );
+		}
+		return $links->get_updated_html();
+	}, 30, 2 );
 
 	add_filter( 'the_content', static function ( $html ) use ( $lang ) {
 		if ( ! str_contains( $html, 'id="latest-article"' ) ) {
@@ -45,8 +128,12 @@ add_action( 'wp', static function () {
 		$images = new \WP_HTML_Tag_Processor( $html );
 		$count  = 0;
 		while ( $images->next_tag( array( 'tag_name' => 'IMG', 'class_name' => 'gb-media-46f33b3d' ) ) ) {
-			$images->set_attribute( 'loading', ++$count <= 3 ? 'eager' : 'lazy' );
-			$images->set_attribute( 'sizes', '(max-width: 600px) 26vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );
+			$eager = ++$count <= 3;
+			$images->set_attribute( 'loading', $eager ? 'eager' : 'lazy' );
+			$images->set_attribute( 'sizes', ( $eager ? '' : 'auto, ' ) . '(max-width: 600px) 26vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );
+			if ( ! $eager ) {
+				$images->remove_attribute( 'fetchpriority' );
+			}
 		}
 		// Separate the translated label from the date so compact rows can omit it.
 		$html = preg_replace(

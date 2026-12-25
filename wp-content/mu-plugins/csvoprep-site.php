@@ -82,14 +82,10 @@ add_action( 'wp', static function () {
 		);
 	}, 25 );
 
-	// Refresh the front page for this stylesheet change, including older releases if skipped.
-	$version = '16';
+	// Refresh cached directory, company, article and page markup once per release.
+	$version = '17';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
-		$tags = array( 'F' );
-		if ( '15' !== $previous ) {
-			$tags = array_merge( $tags, array( 'page', 'category', 'H', 'post', 'tag', 'author', 'day', 'month', 'year' ) );
-		}
-		do_action( 'litespeed_purge', $tags );
+		do_action( 'litespeed_purge', array( 'F', 'page', 'category', 'H', 'post', 'tag', 'author', 'day', 'month', 'year' ) );
 	}
 } );

@@ -107,23 +107,39 @@ function article_index() {
 }
 
 function company_articles( $key ) {
-	$groups = array( 'OA' => array(), 'VO' => array() );
-	foreach ( article_index() as $entry ) {
-		if ( $key !== company_name( $entry ) ) {
-			continue;
+	$labels = array(
+		'oa'   => local_text( 'OA · 在线笔试', 'OA · 線上筆試', 'OA · Online assessments' ),
+		'vo'   => local_text( 'VO · 技术面试', 'VO · 技術面試', 'VO · Technical interviews' ),
+		'news' => local_text( '招聘动态', '徵才動態', 'Hiring news' ),
+	);
+	$ids = array_keys( array_filter( article_index(), static fn( $entry ) => $key === company_name( $entry ) ) );
+	if ( ! $ids ) {
+		return directory_links();
+	}
+	// Prime just the matching articles and their thumbnails in batches, preserving
+	// the language and original publication order of the lightweight title index.
+	_prime_post_caches( $ids );
+	$thumbs = array_unique( array_filter( array_map( 'get_post_thumbnail_id', $ids ) ) );
+	if ( $thumbs ) {
+		_prime_post_caches( $thumbs, false, true );
+	}
+	$groups = array();
+	foreach ( $ids as $id ) {
+		$post = get_post( $id );
+		$path = wp_parse_url( get_permalink( $post ), PHP_URL_PATH );
+		$group = str_contains( $path, '/oa/' ) ? 'oa' : 'vo';
+		if ( str_contains( $path, '/news/' ) ) {
+			$group = 'news';
 		}
-		$post = get_post( $entry->ID );
-		$group = str_contains( get_permalink( $post ), '/oa/' ) ? 'OA' : 'VO';
 		$groups[ $group ][] = $post;
 	}
 	$html = directory_links();
-	foreach ( $groups as $group => $posts ) {
-		if ( ! $posts ) {
+	foreach ( $labels as $group => $label ) {
+		if ( empty( $groups[ $group ] ) ) {
 			continue;
 		}
-		$label = 'OA' === $group ? local_text( '在线笔试', '線上筆試', 'Online assessments' ) : local_text( '技术面试', '技術面試', 'Technical interviews' );
-		$html .= '<h2>' . $group . ' · ' . $label . '</h2><div class="cs-grid">';
-		foreach ( $posts as $post ) {
+		$html .= '<h2>' . $label . '</h2><div class="cs-grid">';
+		foreach ( $groups[ $group ] as $post ) {
 			$html .= article_card( $post );
 		}
 		$html .= '</div>';
