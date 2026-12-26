@@ -284,3 +284,57 @@
 	.cs-jump { column-gap:14px; }
 	.cs-latest-head a { display:inline-flex; align-items:center; min-height:44px; }
 }
+
+/* Company navigation, shared by case listings, home and guides. */
+.entry-content .cs-guide-summary { margin:0 0 16px; color:#526882; font-size:15px; }
+.cs-company-row { min-width:0; }
+.cs-company-row a { max-width:100%; overflow-wrap:anywhere; box-sizing:border-box; }
+.cs-topics .cs-company-more { display:inline-flex; align-items:center; gap:6px; background:white; box-shadow:inset 0 0 0 1px #b8cde6; }
+.cs-company-more span { font-size:18px; line-height:1; transform:translateY(-2px); }
+.cs-dialog-open { overflow:hidden; }
+.cs-company-dialog:not([open]), .cs-browser [hidden] { display:none !important; }
+.cs-company-dialog[open] {
+	display:flex; flex-direction:column; box-sizing:border-box; padding:0; border:0; border-radius:18px; margin:auto;
+	width:min(760px,94vw); max-width:100%; height:min(420px,88vh); height:min(420px,88dvh);
+	max-height:100%; color:#182b4e; background:#fff; box-shadow:0 22px 64px #081b3940;
+}
+.cs-company-dialog::backdrop { background:rgba(12,30,56,.48); }
+.cs-browser-head { display:flex; align-items:center; justify-content:space-between; padding:15px 22px 9px; }
+.cs-browser-head h2 { margin:0; font-size:22px; font-weight:650; }
+.cs-browser-head button { width:44px; height:44px; padding:0; border-radius:50%; font-size:26px; line-height:1; color:#244768; background:#f1f6fc; }
+.cs-company-dialog .cs-browser { padding-inline:22px; min-height:0; display:flex; flex-direction:column; flex:auto; }
+.cs-company-dialog .cs-browser-list { overflow-y:auto; overscroll-behavior:contain; padding:0 4px 14px; margin-inline:-4px; }
+.inside-article:has(.entry-content > .cs-browser) .entry-title { font-size:clamp(24px,3vw,32px); line-height:1.3; }
+.cs-browser input[type=search] { width:100%; min-height:46px; border:1px solid #b4cae7; background:#fff; border-radius:9px; padding:10px 14px; font-size:16px; color:#182b4e; box-sizing:border-box; }
+.cs-letters { display:flex; gap:4px; flex-wrap:wrap; margin:12px 0; }
+.cs-letters button { padding:4px 8px; min-width:32px; min-height:34px; font-size:14px; line-height:1.3; background:#eff5fc; color:#15538e; border-radius:6px; border:0; }
+.cs-letters button:is(:hover,[aria-pressed=true]), .cs-browser-head button:hover { background:#185aab; color:white; }
+.cs-browser-tools > input:only-child { margin-bottom:16px; }
+.cs-browser h2, .entry-content .cs-browser h2 { color:#203c62; font-size:17px; font-weight:650; margin:0 0 8px; line-height:1.4; }
+.cs-browser section { padding:14px 0; border-top:1px solid #e2ebf5; }
+.cs-company-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr)); gap:8px; }
+.cs-company-grid a { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:9px 12px; min-height:44px; box-sizing:border-box; background:#f6f9fe; border-radius:8px; color:#154b83; font-size:15px; font-weight:550; overflow-wrap:anywhere; text-decoration:none; }
+.cs-company-grid small { flex:none; color:#476788; font-size:13px; }
+.cs-company-grid a:is(:hover,[aria-current=page],:focus-visible) { color:white; background:#185aab; }
+.cs-company-grid a:is(:hover,[aria-current=page],:focus-visible) small { color:inherit; }
+.cs-directory-link { display:block; text-align:center; padding:14px 8px max(14px,env(safe-area-inset-bottom)); border-top:1px solid #dce7f3; font-size:15px; font-weight:600; color:#165ba6; }
+.cs-browser :focus-visible, .cs-browser-head button:focus-visible { outline:2px solid #185aab; outline-offset:2px; }
+.cs-no-results, .cs-letter-hint { margin:0; padding:28px 0; text-align:center; color:#526882; }
+.cs-letter-hint { border-top:1px solid #e2ebf5; font-size:15px; }
+@media (max-width:660px) {
+	.cs-topics .cs-company-row { gap:5px; }
+	.cs-topics .cs-company-row a { font-size:13px; padding-inline:6px; flex-grow:1; justify-content:center; }
+	.cs-topics .cs-company-row .cs-company-more { gap:3px; }
+	.cs-topics .cs-company-row a:nth-child(n+5):not(.cs-company-more) { display:none; }
+	.cs-company-dialog[open] { width:100%; height:min(480px,85vh); height:min(480px,85dvh); margin:auto 0 0; border-radius:20px 20px 0 0; }
+	.cs-browser-head { padding:8px 16px; }
+	.cs-company-dialog .cs-browser { padding-inline:16px; }
+	.cs-company-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+	.cs-company-grid a { padding:8px; font-size:14px; }
+	.cs-letters { margin:8px 0; }
+	.cs-letters button { white-space:nowrap; padding-inline:6px; flex:1 0 30px; min-width:30px; min-height:36px; }
+}
+@media (max-height:620px) {
+	.cs-company-dialog .cs-letters { flex-wrap:nowrap; overflow-x:auto; padding-block:4px; margin:4px 0; }
+	.cs-company-dialog .cs-letters button { flex:0 0 auto; min-width:38px; }
+}

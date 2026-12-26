@@ -83,7 +83,7 @@ add_action( 'wp', static function () {
 	}, 25 );
 
 	// Refresh cached directory, company, article and page markup once per release.
-	$version = '19';
+	$version = '21';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
 		do_action( 'litespeed_purge', array( 'F', 'page', 'category', 'H', 'post', 'tag', 'author', 'day', 'month', 'year' ) );

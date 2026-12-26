@@ -74,19 +74,12 @@ function directory_links() {
 		}
 	}
 	$html = '<nav class="cs-topics" aria-label="' . esc_attr( local_text( '按主题浏览', '依主題瀏覽', 'Browse topics' ) ) . '">';
-	$topics = apply_filters( 'csvoprep_topics', $links );
-	foreach ( array( $links, array_diff_key( $topics, $links ) ) as $row ) {
-		if ( ! $row ) {
-			continue;
-		}
-		$html .= '<div class="cs-topic-row">';
-		foreach ( $row as $url => $label ) {
-			$active = $current === $url ? ' aria-current="page"' : '';
-			$html .= '<a href="' . esc_url( $url ) . '"' . $active . '>' . esc_html( $label ) . '</a>';
-		}
-		$html .= '</div>';
+	$html .= '<div class="cs-topic-row">';
+	foreach ( $links as $url => $label ) {
+		$active = $current === $url ? ' aria-current="page"' : '';
+		$html .= '<a href="' . esc_url( $url ) . '"' . $active . '>' . esc_html( $label ) . '</a>';
 	}
-	return $html . '</nav>';
+	return $html . '</div>' . company_row() . '</nav>';
 }
 
 // Excluding a term at the query level would also exclude its posts.

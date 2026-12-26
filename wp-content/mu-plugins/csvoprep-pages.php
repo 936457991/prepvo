@@ -141,13 +141,7 @@ add_shortcode( 'csvoprep_latest', static function () {
 		local_text( '最新笔试与面试经验', '最新筆試與面試心得', 'Latest interview and OA reports' ) . '</h2>' .
 		'<a href="' . esc_url( local_url( 'blog/' ) ) . '">' . local_text( '全部案例', '全部案例', 'View all' ) . ' →</a></div>';
 	$html .= '<nav class="cs-topics" aria-label="' . esc_attr( local_text( '公司专题', '公司專題', 'Company guides' ) ) . '">';
-	foreach ( companies() as $key => $name ) {
-		$url = guide_link( $key );
-		if ( $url ) {
-			$html .= '<a href="' . esc_url( $url ) . '">' . esc_html( $name ) . '</a>';
-		}
-	}
-	$html .= '</nav><div class="cs-grid">';
+	$html .= company_row() . '</nav><div class="cs-grid">';
 	foreach ( $posts as $post ) {
 		$html .= article_card( $post );
 	}

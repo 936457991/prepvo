@@ -98,17 +98,14 @@ add_action( 'wp', static function () {
 			return $contact ? contact_content( $html ) : pricing_content( $html );
 		}, 35 );
 	}
-	if ( is_singular( 'post' ) || ( is_page() && get_post_meta( get_queried_object_id(), '_csvoprep_company', true ) ) ) {
+	if ( is_singular( 'post' ) || ( is_page() && selected_company() ) ) {
 		add_filter( 'the_content', static function ( $html ) {
 			if ( ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() || post_password_required() ) {
 				return $html;
 			}
 			$post = get_queried_object();
-			$key = is_page() ? get_post_meta( $post->ID, '_csvoprep_company', true ) : company_name( $post );
+			$key = is_page() ? selected_company() : company_name( $post );
 			$company = companies()[ $key ] ?? '';
-			if ( ! $company && preg_match( '/^(Anthropic|Scale AI|Databricks|DoorDash|Meta|LinkedIn|Pinterest|Roblox|Walmart|Akuna|Tesla|Bloomberg|Snowflake|Uber|Apple|Airbnb|Coinbase|Adobe|Nvidia|Netflix|Oracle|Citadel|TSMC|ByteDance)\b/i', $post->post_title, $m ) ) {
-				$company = $m[1];
-			}
 			$topic = trim( $company . ( str_contains( get_permalink( $post ), '/oa/' ) ? ' OA' : local_text( ' 面试', ' 面試', ' interview' ) ) );
 			$text = local_text( '咨询' . $topic . '辅导', '諮詢' . $topic . '輔導', 'Ask about ' . $topic . ' coaching' );
 			return $html . '<div class="cs-invite">' . ask_button( $text, 'article' ) .
