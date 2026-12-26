@@ -122,3 +122,34 @@ add_action( 'wp', static function () {
 		}, 20 );
 	}
 } );
+
+// A movable Shortcode block in Pages. Never inject a replacement homepage.
+add_shortcode( 'csvoprep_latest', static function () {
+	$args = array(
+		'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false,
+		'posts_per_page' => 3, 'suppress_filters' => false, 'csvoprep_article_list' => true,
+	);
+	if ( function_exists( 'pll_current_language' ) ) {
+		$args['lang'] = pll_current_language();
+	}
+	$posts = get_posts( $args );
+	if ( ! $posts ) {
+		return '';
+	}
+
+	$html = '<section class="cs-latest"><div class="cs-latest-head"><h2>' .
+		local_text( '最新笔试与面试经验', '最新筆試與面試心得', 'Latest interview and OA reports' ) . '</h2>' .
+		'<a href="' . esc_url( local_url( 'blog/' ) ) . '">' . local_text( '全部案例', '全部案例', 'View all' ) . ' →</a></div>';
+	$html .= '<nav class="cs-topics" aria-label="' . esc_attr( local_text( '公司专题', '公司專題', 'Company guides' ) ) . '">';
+	foreach ( companies() as $key => $name ) {
+		$url = guide_link( $key );
+		if ( $url ) {
+			$html .= '<a href="' . esc_url( $url ) . '">' . esc_html( $name ) . '</a>';
+		}
+	}
+	$html .= '</nav><div class="cs-grid">';
+	foreach ( $posts as $post ) {
+		$html .= article_card( $post );
+	}
+	return $html . '</div></section>';
+} );

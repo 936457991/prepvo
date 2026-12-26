@@ -7,11 +7,24 @@ namespace CSVOPrep\Site;
 defined( 'ABSPATH' ) || exit;
 
 function companies() {
-	return array( 'amazon' => 'Amazon', 'google' => 'Google', 'stripe' => 'Stripe', 'tiktok' => 'TikTok', 'microsoft' => 'Microsoft' );
+	return array(
+		'amazon' => 'Amazon', 'google' => 'Google', 'stripe' => 'Stripe',
+		'tiktok' => 'TikTok', 'microsoft' => 'Microsoft', 'anthropic' => 'Anthropic', 'roblox' => 'Roblox',
+	);
 }
 
 function company_intro( $key, $lang ) {
 	$intro = array(
+		'anthropic' => array(
+			'zh' => '准备 Anthropic 面试时，先对照邀请中的岗位和轮次。Fellow 的调度练习和分词器调试来自不同场次，申请工程师岗位也可以直接看技术电话面试与终面复盘。',
+			'tw' => '準備 Anthropic 面試時，先確認邀請信上的職缺與關卡。Fellow 的排程練習與分詞器除錯來自不同場次，應徵工程師也可以直接看技術電面與最終面試心得。',
+			'en' => 'Match your Anthropic invitation to the role and stage below. The scheduling and tokenizer debugging accounts come from separate Fellow assessments. For engineering roles, start with the technical screen and onsite recap.',
+		),
+		'roblox' => array(
+			'zh' => '两次 Roblox 笔试记录涵盖的模块不同。先核对邀请中列出的项目，再选择编程、造车、工厂经营或 Outpost: Mars 的练习。做模拟题时，每轮只改变一个条件，观察结果。',
+			'tw' => '兩份 Roblox 筆試心得涵蓋的項目不同。先核對邀請信，再挑選程式設計、造車、工廠經營或 Outpost: Mars 的練習。模擬時每輪只改一個條件，觀察結果。',
+			'en' => 'These Roblox assessment reports cover different modules. Check your invitation before choosing coding, car building, factory management or Outpost: Mars practice. In simulations, change one variable at a time and compare outcomes.',
+		),
 		'amazon' => array(
 			'zh' => '先看 Amazon OA 的编程题和工作模拟，再对照不同岗位的面试轮次。练习时，用一个真实项目说明你如何做取舍、跟进结果。',
 			'tw' => '先看 Amazon OA 的程式題與工作情境模擬，再比較各職缺的面試流程。練習用一個實際專案說明你如何取捨、追蹤成效。',
@@ -56,7 +69,13 @@ function company_name( $post ) {
 function guide_link( $key ) {
 	$ids = get_option( 'csvoprep_company_guides', array() );
 	$id = $ids[ $key ][ language() ] ?? 0;
-	return $id && 'publish' === get_post_status( $id ) ? get_permalink( $id ) : '';
+	if ( ! $id || 'publish' !== get_post_status( $id ) || '' !== get_post_field( 'post_password', $id, 'raw' ) ) {
+		return '';
+	}
+	if ( function_exists( 'pll_get_post_language' ) && pll_get_post_language( $id ) !== pll_current_language() ) {
+		return '';
+	}
+	return get_permalink( $id );
 }
 
 add_filter( 'csvoprep_topics', static function ( $links ) {
@@ -134,11 +153,20 @@ function company_articles( $key ) {
 		$groups[ $group ][] = $post;
 	}
 	$html = directory_links();
+	if ( count( $groups ) > 1 ) {
+		$html .= '<nav class="cs-jump" aria-label="' . esc_attr( local_text( '跳到专题章节', '跳至專題段落', 'Guide sections' ) ) . '">';
+		foreach ( $labels as $group => $label ) {
+			if ( ! empty( $groups[ $group ] ) ) {
+				$html .= '<a href="#guide-' . $group . '">' . esc_html( $label ) . ' <span>' . count( $groups[ $group ] ) . '</span></a>';
+			}
+		}
+		$html .= '</nav>';
+	}
 	foreach ( $labels as $group => $label ) {
 		if ( empty( $groups[ $group ] ) ) {
 			continue;
 		}
-		$html .= '<h2>' . $label . '</h2><div class="cs-grid">';
+		$html .= '<h2 id="guide-' . $group . '">' . esc_html( $label ) . '</h2><div class="cs-grid">';
 		foreach ( $groups[ $group ] as $post ) {
 			$html .= article_card( $post );
 		}
@@ -199,7 +227,9 @@ add_action( 'wp', static function () {
 	$post = get_queried_object();
 	$key = get_post_meta( $post->ID, '_csvoprep_company', true );
 	if ( is_page() && isset( companies()[ $key ] ) ) {
-		page_meta( $post->post_title, company_intro( $key, language() ) );
+		$intro = preg_match( '~<p\b[^>]*>(.*?)</p>~is', $post->post_content, $match ) ? $match[1] : '';
+		$description = wp_strip_all_tags( strip_shortcodes( $intro ), true );
+		page_meta( $post->post_title, $description ?: company_intro( $key, language() ) );
 		add_filter( 'generate_show_title', '__return_true', 30 );
 		add_filter( 'the_content', static function ( $html ) use ( $key ) {
 			return in_the_loop() && is_main_query() ? $html . company_articles( $key ) : $html;

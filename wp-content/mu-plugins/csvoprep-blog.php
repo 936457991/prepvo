@@ -10,6 +10,20 @@ defined( 'ABSPATH' ) || exit;
 
 const BLOG_PAGE_KEY = 'query-b12f6a3a-page';
 
+function case_search() {
+	$label = local_text( '搜索全部案例', '搜尋全部案例', 'Search all experiences' );
+	$hint  = local_text( '输入公司、岗位或题型', '輸入公司、職缺或題型', 'Company, role or question type' );
+	return sprintf(
+		'<form class="cs-case-search" role="search" method="get" action="%s" aria-label="%s">
+			<input type="hidden" name="post_type" value="post">
+			<input type="search" name="s" aria-label="%s" placeholder="%s" required>
+			<button type="submit">%s</button>
+		</form>',
+		esc_url( local_url( '' ) ), esc_attr( $label ), esc_attr( $label ), esc_attr( $hint ),
+		esc_html( local_text( '搜索', '搜尋', 'Search' ) )
+	);
+}
+
 // The directory is a GenerateBlocks query on a static page, not a paged WP archive.
 function blog_page_size() {
 	$blocks = parse_blocks( get_queried_object()->post_content );
@@ -92,6 +106,10 @@ add_action( 'wp', static function () {
 		paged_blog_links( $page, $titles[ $lang ] );
 	}
 	add_filter( 'generate_show_title', '__return_true', 30 );
+	// Offer one language-specific article search above the cards on all widths.
+	add_filter( 'render_block_generateblocks/element', static function ( $html, $block ) {
+		return 'ca749091' === ( $block['attrs']['uniqueId'] ?? '' ) && str_contains( $html, 'wp-block-search' ) ? '' : $html;
+	}, 40, 2 );
 	add_filter( 'litespeed_media_lazy_img_cls_excludes', static function ( $classes ) {
 		$classes[] = 'gb-media-46f33b3d';
 		return $classes;
@@ -141,7 +159,7 @@ add_action( 'wp', static function () {
 			'$1<span>$2</span><time datetime="$3">$3</time></p>',
 			$images->get_updated_html()
 		);
-		return directory_links() . str_replace(
+		return case_search() . directory_links() . str_replace(
 			array( '>阅读更多</a>', '>Previous</a>', '>Next</a>' ),
 			array_map( static fn( $label ) => '>' . $label . '</a>', $labels[ $lang ] ),
 			$html

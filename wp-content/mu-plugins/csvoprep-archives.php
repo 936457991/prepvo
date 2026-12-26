@@ -59,7 +59,15 @@ function directory_links() {
 	$id = get_queried_object_id();
 	$current = is_category() ? get_category_link( $id ) : get_permalink( $id );
 	$links = array( local_url( 'blog/' ) => local_text( '全部案例', '全部案例', 'All experiences' ) );
-	foreach ( array( 16 => 'OA', 17 => 'VO' ) as $id => $label ) {
+	$categories = array(
+		16 => local_text( 'OA 笔试', 'OA 筆試', 'OA practice' ),
+		17 => local_text( 'VO 面试', 'VO 面試', 'Interviews' ),
+	);
+	$news = get_category_by_slug( 'news' );
+	if ( $news ) {
+		$categories[ $news->term_id ] = local_text( '招聘动态', '徵才動態', 'Hiring news' );
+	}
+	foreach ( $categories as $id => $label ) {
 		$term = function_exists( 'pll_get_term' ) ? pll_get_term( $id ) : $id;
 		$url  = $term ? get_category_link( $term ) : '';
 		if ( $url && ! is_wp_error( $url ) ) {
@@ -67,9 +75,17 @@ function directory_links() {
 		}
 	}
 	$html = '<nav class="cs-topics" aria-label="' . esc_attr( local_text( '按主题浏览', '依主題瀏覽', 'Browse topics' ) ) . '">';
-	foreach ( apply_filters( 'csvoprep_topics', $links ) as $url => $label ) {
-		$active = $current === $url ? ' aria-current="page"' : '';
-		$html .= '<a href="' . esc_url( $url ) . '"' . $active . '>' . esc_html( $label ) . '</a>';
+	$topics = apply_filters( 'csvoprep_topics', $links );
+	foreach ( array( $links, array_diff_key( $topics, $links ) ) as $row ) {
+		if ( ! $row ) {
+			continue;
+		}
+		$html .= '<div class="cs-topic-row">';
+		foreach ( $row as $url => $label ) {
+			$active = $current === $url ? ' aria-current="page"' : '';
+			$html .= '<a href="' . esc_url( $url ) . '"' . $active . '>' . esc_html( $label ) . '</a>';
+		}
+		$html .= '</div>';
 	}
 	return $html . '</nav>';
 }
