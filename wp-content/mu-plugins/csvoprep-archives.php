@@ -59,14 +59,13 @@ function directory_links() {
 	$id = get_queried_object_id();
 	$current = is_category() ? get_category_link( $id ) : get_permalink( $id );
 	$links = array( local_url( 'blog/' ) => local_text( '全部案例', '全部案例', 'All experiences' ) );
+	// Resolve all three from their original term IDs. A slug lookup for "news"
+	// on translated pages is filtered to the current language by Polylang.
 	$categories = array(
 		16 => local_text( 'OA 笔试', 'OA 筆試', 'OA practice' ),
 		17 => local_text( 'VO 面试', 'VO 面試', 'Interviews' ),
+		18 => local_text( '招聘动态', '徵才動態', 'Hiring news' ),
 	);
-	$news = get_category_by_slug( 'news' );
-	if ( $news ) {
-		$categories[ $news->term_id ] = local_text( '招聘动态', '徵才動態', 'Hiring news' );
-	}
 	foreach ( $categories as $id => $label ) {
 		$term = function_exists( 'pll_get_term' ) ? pll_get_term( $id ) : $id;
 		$url  = $term ? get_category_link( $term ) : '';
