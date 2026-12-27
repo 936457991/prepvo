@@ -32,6 +32,7 @@ function company_catalog() {
 		}
 		$catalog[ $key ] = array(
 			'id' => (int) $id, 'name' => $term->name, 'aliases' => $aliases, 'page' => $page,
+			'guide_key' => $original,
 			'intro' => get_term_meta( $id, 'cs_intro_' . $lang, true ),
 			'priority' => (int) get_term_meta( $id, 'cs_priority', true ),
 		);
@@ -172,7 +173,7 @@ function article_index( $lang = '' ) {
 	global $wpdb;
 	$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 	$posts = $wpdb->get_results( $wpdb->prepare(
-		"SELECT p.ID, p.post_title, EXISTS (
+		"SELECT p.ID, p.post_title, p.post_date, p.post_date_gmt, p.post_modified, p.post_modified_gmt, EXISTS (
 			SELECT 1 FROM $wpdb->postmeta m WHERE m.post_id = p.ID AND m.meta_key = '_cs_company_mode'
 		) AS managed FROM $wpdb->posts p WHERE p.ID IN ($placeholders)", $ids
 	), OBJECT_K );

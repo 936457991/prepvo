@@ -102,6 +102,9 @@ function company_settings() {
 		'cs_intro_zh' => array( '专题简介（简体）', '可选。发布关联文章后，系统自动生成专题，无需新建页面。已有专题保留原页面正文。' ),
 		'cs_intro_tw' => array( '專題簡介（繁體）', '選填。留空時會自動顯示案例摘要。' ),
 		'cs_intro_en' => array( 'Guide introduction (English)', 'Optional. Leave blank to use the article summary.' ),
+		'cs_practice_zh' => array( '自测练习（简体）', '选填，留空时使用已有的默认练习。' ),
+		'cs_practice_tw' => array( '自我練習（繁體）', '選填，留空時使用既有的預設練習。' ),
+		'cs_practice_en' => array( 'Practice exercise (English)', 'Optional. Leave blank to use the default exercise if available.' ),
 	);
 }
 
@@ -114,7 +117,11 @@ function company_fields( $term = null ) {
 		echo '<label for="' . $key . '">' . esc_html( $label ) . '</label>';
 		echo $editing ? '</th><td>' : '';
 		$type = 'cs_priority' === $key ? 'type="number" min="0"' : 'type="text"';
-		echo '<input ' . $type . ' id="' . $key . '" name="' . $key . '" value="' . esc_attr( $value ) . '">';
+		if ( str_starts_with( $key, 'cs_practice_' ) ) {
+			echo '<textarea rows="4" id="' . $key . '" name="' . $key . '">' . esc_textarea( $value ) . '</textarea>';
+		} else {
+			echo '<input ' . $type . ' id="' . $key . '" name="' . $key . '" value="' . esc_attr( $value ) . '">';
+		}
 		echo '<p class="description">' . esc_html( $help ) . '</p>';
 		echo $editing ? '</td></tr>' : '</div>';
 	}
@@ -135,7 +142,12 @@ function save_company_fields( $id ) {
 		if ( 'cs_priority' === $key ) {
 			$value = max( 0, (int) $value );
 		}
-		update_term_meta( $id, $key, $value );
+		if ( (string) $value === get_term_meta( $id, $key, true ) ) {
+			continue;
+		}
+		if ( update_term_meta( $id, $key, $value ) && preg_match( '/^cs_(intro|practice)_(zh|tw|en)$/', $key, $match ) ) {
+			update_term_meta( $id, 'cs_guide_updated_' . $match[2], time() );
+		}
 	}
 }
 add_action( 'created_' . COMPANY_TAX, __NAMESPACE__ . '\save_company_fields' );

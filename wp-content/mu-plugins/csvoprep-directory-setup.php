@@ -49,7 +49,10 @@ function install_directory_pages( $author ) {
 		}
 	}
 	foreach ( $ids as $id ) {
-		wp_publish_post( $id );
+		// A status-only publish leaves draft GMT timestamps at zero.
+		if ( 'draft' === get_post_status( $id ) && ! wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) ) ) {
+			return;
+		}
 		URIs::save_single_uri( $id, 'companies', false, true );
 		update_post_meta( $id, 'auto_update_uri', -1 );
 		clean_post_cache( $id );

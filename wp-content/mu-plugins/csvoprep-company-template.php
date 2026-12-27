@@ -6,6 +6,10 @@ namespace CSVOPrep\Site;
 
 defined( 'ABSPATH' ) || exit;
 
+function company_is_indexable( $ids ) {
+	return count( $ids ) >= 2;
+}
+
 function company_template_url( $key, $lang = '' ) {
 	$base = function_exists( 'pll_home_url' ) ? pll_home_url( $lang ) : home_url( '/' );
 	return trailingslashit( $base ) . 'company/' . $key . '/';
@@ -116,7 +120,7 @@ add_action( 'wp', static function () {
 	if ( $virtual ) {
 		company_template_meta( $key, $title, $intro );
 	}
-	if ( count( $ids ) < 2 ) {
+	if ( ! company_is_indexable( $ids ) ) {
 		company_noindex();
 	}
 	add_filter( 'generate_show_title', '__return_true', 30 );
@@ -138,6 +142,6 @@ add_action( 'wp', static function () {
 				$body .= '<p>' . esc_html( $company['intro'] ) . '</p>';
 			}
 		}
-		return $body . company_articles( $key );
+		return $body . ( $ids ? company_practice( $company ) : '' ) . company_articles( $key );
 	}, 30 );
 }, 8 );
