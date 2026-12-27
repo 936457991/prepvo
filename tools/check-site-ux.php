@@ -61,6 +61,13 @@ $sidebar = '<h3>Contact</h3><p><strong>Email:</strong> team@example.org</p>' .
 $enhanced = sidebar_contact( $sidebar );
 $check( 1 === substr_count( $enhanced, 'class="cs-policies"' ) && str_contains( $enhanced, $policies ), 'Sidebar notes lost or duplicated' );
 $check( $enhanced === sidebar_contact( $enhanced ) && $policies === sidebar_contact( $policies ), 'Reprocessed custom sidebar' );
+foreach ( array( '<strong>100% Example</strong>', '100% Example <strong>說明</strong>' ) as $line ) {
+	$translated = str_replace( '100% Example', $line, $policies );
+	$view = sidebar_contact( str_replace( $policies, $translated, $sidebar ) );
+	$check( 1 === substr_count( $view, 'class="cs-policies"' ) && str_contains( $view, $translated ), 'Nested sidebar formatting lost' );
+}
+$custom = str_replace( '100% Example', '<strong>Custom text</strong>', $sidebar );
+$check( ! str_contains( sidebar_contact( $custom ), 'cs-policies' ), 'Custom sidebar text hidden' );
 
 $query = 'Stripe"><em>test</em>';
 $search = case_search( true, $query );

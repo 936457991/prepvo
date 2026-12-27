@@ -165,8 +165,10 @@ function sidebar_contact( $html ) {
 	if ( ! str_contains( $html, 'class="cs-qr"' ) || str_contains( $html, 'cs-policies' ) ) {
 		return $html;
 	}
+	// The translated blocks also bold the entire English line or a phrase in Traditional Chinese.
+	$line = '<strong>\s*(?=(?:<strong>\s*)?100%)(?:[^<]++|<strong>[^<]+</strong>)+</strong>';
 	return preg_replace_callback(
-		'~(?:<p\b[^>]*\bhas-accent-2-color\b[^>]*>\s*<strong>\s*100%[^<]+</strong>\s*</p>\s*){3}~i',
+		'~(?:<p\b[^>]*\bhas-accent-2-color\b[^>]*>\s*' . $line . '\s*</p>\s*){3}~i',
 		static function ( $matched ) {
 			return '<details class="cs-policies"><summary>' . esc_html( local_text( '服务与隐私说明', '服務與隱私說明', 'Service and privacy' ) ) .
 				'</summary>' . $matched[0] . '</details>';
