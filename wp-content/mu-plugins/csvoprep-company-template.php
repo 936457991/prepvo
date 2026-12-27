@@ -95,6 +95,32 @@ function company_summary( $key, $ids ) {
 	);
 }
 
+// Decorate the existing GeneratePress title, keeping the Page's H1 and SEO
+// metadata independent of the presentation. A text mark also works for new terms.
+function company_guide_header( $name, $ids ) {
+	add_action( 'generate_before_page_title', static function () use ( $name ) {
+		if ( in_the_loop() && is_main_query() && get_the_ID() === get_queried_object_id() ) {
+			preg_match( '/[\p{L}\p{N}]/u', $name, $initial );
+			echo '<span class="cs-guide-mark" aria-hidden="true">' . esc_html( $initial[0] ?? '#' ) . '</span>';
+		}
+	} );
+	add_action( 'generate_after_page_title', static function () use ( $ids ) {
+		if ( ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
+			return;
+		}
+		$count = count( $ids );
+		$reports = local_text( "共 {$count} 篇案例", "共 {$count} 篇案例", sprintf( '%d %s', $count, 1 === $count ? 'report' : 'reports' ) );
+		$date = get_the_date( 'Y-m-d', article_date_post( $ids[0] ) );
+		$latest = local_text( '最近发布于', '最近發表於', 'Latest post' );
+		echo '<p class="cs-guide-summary">' . esc_html( $reports ) . '<span> · ' . esc_html( $latest ) .
+			' <time datetime="' . esc_attr( $date ) . '">' . esc_html( $date ) . '</time></span></p>';
+		company_script();
+		add_action( 'wp_footer', __NAMESPACE__ . '\company_dialog', 9 );
+		echo '<a class="cs-guide-switch cs-company-more" href="' . esc_url( directory_url() ) . '">' .
+			esc_html( local_text( '切换公司', '切換公司', 'Switch company' ) ) . '</a>';
+	} );
+}
+
 // One renderer for both legacy Pages and companies that only have a term.
 add_action( 'wp', static function () {
 	if ( is_admin() || ! is_page() || is_feed() || wp_is_json_request() || post_password_required() ) {
@@ -125,24 +151,16 @@ add_action( 'wp', static function () {
 		company_noindex();
 	}
 	add_filter( 'generate_show_title', '__return_true', 30 );
-	add_filter( 'the_content', static function ( $html ) use ( $key, $virtual, $company, $ids ) {
+	if ( $ids ) {
+		company_guide_header( $company['name'], $ids );
+	}
+	add_filter( 'the_content', static function ( $html ) use ( $key, $virtual, $company ) {
 		if ( ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
 			return $html;
 		}
-		$body = $html;
 		if ( $virtual ) {
-			$count = count( $ids );
-			$published = get_the_date( 'Y-m-d', article_date_post( $ids[0] ) );
-			$summary = local_text(
-				"共 {$count} 篇案例 · 最近发布于 {$published}",
-				"共 {$count} 篇案例 · 最近發表於 {$published}",
-				sprintf( '%d %s · Latest post %s', $count, 1 === $count ? 'report' : 'reports', $published )
-			);
-			$body = '<p class="cs-guide-summary">' . esc_html( $summary ) . '</p>';
-			if ( '' !== $company['intro'] ) {
-				$body .= '<p>' . esc_html( $company['intro'] ) . '</p>';
-			}
+			$html = '' !== $company['intro'] ? '<p>' . esc_html( $company['intro'] ) . '</p>' : '';
 		}
-		return $body . ( $ids ? company_practice( $company ) : '' ) . company_articles( $key );
+		return $html . company_articles( $key );
 	}, 30 );
 }, 8 );

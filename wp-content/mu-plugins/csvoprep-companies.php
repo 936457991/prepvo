@@ -213,16 +213,21 @@ function company_articles( $key ) {
 		}
 		$groups[ $group ][] = $post;
 	}
-	$html = directory_links();
+	$tools = '';
 	if ( count( $groups ) > 1 ) {
-		$html .= '<nav class="cs-jump" aria-label="' . esc_attr( local_text( '跳到专题章节', '跳至專題段落', 'Guide sections' ) ) . '">';
+		$short = array( 'oa' => 'OA', 'vo' => 'VO', 'news' => local_text( '招聘', '徵才', 'News' ) );
+		$tools = '<nav class="cs-jump" aria-label="' . esc_attr( local_text( '跳到专题章节', '跳至專題段落', 'Guide sections' ) ) . '">';
 		foreach ( $labels as $group => $label ) {
 			if ( ! empty( $groups[ $group ] ) ) {
-				$html .= '<a href="#guide-' . $group . '">' . esc_html( $label ) . ' <span>' . count( $groups[ $group ] ) . '</span></a>';
+				$count = count( $groups[ $group ] );
+				$tools .= '<a href="#guide-' . $group . '" aria-label="' . esc_attr( $label . ' (' . $count . ')' ) . '">' .
+					esc_html( $short[ $group ] ) . ' <span>' . $count . '</span></a>';
 			}
 		}
-		$html .= '</nav>';
+		$tools .= '</nav>';
 	}
+	$tools .= company_practice( company_catalog()[ $key ] );
+	$html = $tools ? '<div class="cs-guide-tools">' . $tools . '</div>' : '';
 	foreach ( $labels as $group => $label ) {
 		if ( empty( $groups[ $group ] ) ) {
 			continue;
@@ -233,7 +238,8 @@ function company_articles( $key ) {
 		}
 		$html .= '</div>';
 	}
-	return $html;
+	// Keep the cross-topic links crawlable, below the company's own reports.
+	return $html . '<div class="cs-guide-more">' . directory_links( false ) . '</div>';
 }
 
 function further_reading( $current ) {
@@ -309,6 +315,13 @@ add_action( 'wp', static function () {
 		while ( $tags->next_tag( 'IMG' ) ) {
 			if ( $first ) {
 				$tags->add_class( 'cs-lead' );
+				$width  = (int) $tags->get_attribute( 'width' );
+				$height = (int) $tags->get_attribute( 'height' );
+				// Only standard landscape covers are candidates for the compact
+				// introduction. Keep taller screenshots and diagrams at reading size.
+				if ( $width >= 640 && $height > 0 && abs( $width / $height - 16 / 9 ) < 0.035 ) {
+					$tags->add_class( 'cs-wide-lead' );
+				}
 				$tags->set_attribute( 'loading', 'eager' );
 				$tags->set_attribute( 'fetchpriority', 'high' );
 				$first = false;

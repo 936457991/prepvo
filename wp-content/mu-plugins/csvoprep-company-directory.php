@@ -45,10 +45,10 @@ function popular_companies( $active ) {
 			?: $b['count'] <=> $a['count'];
 	} );
 	$keys = array_keys( $items );
-	// Keep the selection visible within the first four even on a narrow screen.
-	if ( isset( $items[ $active ] ) && ! in_array( $active, array_slice( $keys, 0, 4 ), true ) ) {
+	// Narrow screens and English labels leave room for only three company links.
+	if ( isset( $items[ $active ] ) && ! in_array( $active, array_slice( $keys, 0, 3 ), true ) ) {
 		$keys = array_values( array_diff( $keys, array( $active ) ) );
-		array_splice( $keys, 3, 0, array( $active ) );
+		array_splice( $keys, 2, 0, array( $active ) );
 	}
 	return array_slice( $keys, 0, 6 );
 }
@@ -103,7 +103,8 @@ function company_browser( $active = '', $picker = false ) {
 		}
 		$html .= '</div>';
 	}
-	$html .= '</div><div class="cs-browser-list">';
+	$html .= '</div><div class="cs-browser-list"><div class="cs-match-count" role="status" data-template="' .
+		esc_attr( local_text( '找到 %d 家公司', '找到 %d 家公司', 'Matching companies: %d' ) ) . '"></div>';
 	if ( $picker ) {
 		$html .= '<p class="cs-letter-hint">' .
 			local_text( '选择首字母查看公司，或直接搜索公司名称。', '選擇首字母查看公司，或直接搜尋公司名稱。', 'Choose an initial or search by company name.' ) . '</p>';

@@ -1,4 +1,5 @@
 (() => {
+	const reset = new WeakMap();
 	// Only emit anonymous action labels to an existing, consent-managed data layer.
 	document.addEventListener('click', async event => {
 		const element = event.target.closest('a,button[data-copy]');
@@ -6,12 +7,27 @@
 		const value = element.dataset.copy;
 		let action = element.dataset.contact;
 		if (value) {
-			const status = element.closest('.cs-contact').querySelector('[role=status]');
+			const status = element.closest('.cs-contact')?.querySelector('[role=status]');
+			if (!status) return;
+			const label = element.dataset.label ||= element.textContent;
+			const restore = () => {
+				element.textContent = label;
+				element.classList.remove('is-copied');
+			};
+			clearTimeout(reset.get(element));
+			status.textContent = '';
 			try {
 				await navigator.clipboard.writeText(value);
-				status.textContent = status.dataset.success + ' · ' + value;
+				status.classList.add('screen-reader-text');
+				const channel = element.closest('.cs-channel')?.querySelector('strong')?.textContent;
+				status.textContent = channel ? channel + ' · ' + status.dataset.success : status.dataset.success;
+				element.textContent = status.dataset.success;
+				element.classList.add('is-copied');
+				reset.set(element, setTimeout(restore, 2000));
 				action = value.includes('@') ? 'copy-email' : 'copy-wechat';
 			} catch {
+				restore();
+				status.classList.remove('screen-reader-text');
 				status.textContent = value;
 				const range = document.createRange();
 				range.selectNodeContents(status);

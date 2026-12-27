@@ -6,9 +6,39 @@ namespace CSVOPrep\Site;
 
 defined( 'ABSPATH' ) || exit;
 
+// Estimate from the post itself, excluding the generated directory, links and
+// consultation panels. A mixed-language article can contain both Han and Latin text.
+function article_read_minutes() {
+	static $minutes = array();
+	$id = get_the_ID();
+	if ( ! isset( $minutes[ $id ] ) ) {
+		$html = get_post_field( 'post_content', $id, 'raw' );
+		$text = html_entity_decode( wp_strip_all_tags( str_replace( '>', '> ', $html ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$characters = preg_match_all( '/\p{Han}/u', $text );
+		$words = preg_match_all( '/[\p{Latin}\p{N}_]+/u', $text );
+		$minutes[ $id ] = (int) ceil( $characters / 320 + $words / 220 );
+	}
+	return $minutes[ $id ];
+}
+
+// Keep the estimated time with the native date and author, even without JS.
+add_filter( 'generate_post_author_output', static function ( $byline ) {
+	if ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ||
+		get_the_ID() !== get_queried_object_id() || post_password_required() ) {
+		return $byline;
+	}
+	$minutes = article_read_minutes();
+	if ( ! $minutes ) {
+		return $byline;
+	}
+	$label = sprintf( local_text( '约 %d 分钟', '約 %d 分鐘', '%d min read' ), $minutes );
+	return $byline . '<span class="cs-read-time">' . esc_html( $label ) . '</span>';
+}, 30 );
+
 // Work on the rendered article only, before related reading and consultation
 // panels. Preserve anchors from the editor and leave existing TOCs alone.
-function article_sections( $html ) {
+function article_sections( $html, &$toc = '' ) {
+	$toc = '';
 	if ( substr_count( strtolower( $html ), '<h2' ) < 3 ||
 		preg_match( '/(?:wp-block-(?:aioseo-table-of-contents|table-of-contents)|ez-toc-container|cs-toc|lwptoc)/i', $html ) ) {
 		return $html;
@@ -67,8 +97,9 @@ function article_sections( $html ) {
 		return $html;
 	}
 	$label = local_text( '本文目录', '文章目錄', 'On this page' );
-	return '<details class="cs-toc"><summary>' . $label . ' <span>(' . count( $links ) . ')</span></summary>' .
-		'<nav aria-label="' . esc_attr( $label ) . '"><ol>' . implode( '', $links ) . '</ol></nav></details>' . $tags->get_updated_html();
+	$toc = '<details class="cs-toc"><summary>' . $label . ' <span>(' . count( $links ) . ')</span></summary>' .
+		'<nav aria-label="' . esc_attr( $label ) . '"><ol>' . implode( '', $links ) . '</ol></nav></details>';
+	return $tags->get_updated_html();
 }
 
 add_filter( 'the_content', static function ( $html ) {
@@ -80,5 +111,11 @@ add_filter( 'the_content', static function ( $html ) {
 	$guide = $key ? guide_link( $key ) : '';
 	$link = $guide ? '<a class="cs-guide-link" href="' . esc_url( $guide ) . '">' .
 		esc_html( companies()[ $key ] . local_text( ' 面试专题', ' 面試專題', ' interview guide' ) ) . ' →</a>' : '';
-	return $link . article_sections( $html );
+	$html = article_sections( $html, $toc );
+	if ( $toc || article_read_minutes() > 1 ) {
+		wp_enqueue_script( 'csvoprep-reader', plugins_url( 'csvoprep-reader.js', __FILE__ ), array(),
+			filemtime( __DIR__ . '/csvoprep-reader.js' ), true );
+	}
+	$tools = $link || $toc ? '<div class="cs-article-tools">' . $link . $toc . '</div>' : '';
+	return $tools . $html;
 }, 25 );

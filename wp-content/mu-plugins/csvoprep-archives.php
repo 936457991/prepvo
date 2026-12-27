@@ -40,12 +40,22 @@ add_filter( 'generate_element_display', static function ( $show, $id ) {
 	return $show && ! ( is_category() && 'loop-template' === get_post_meta( $id, '_generate_block_type', true ) );
 }, 30, 2 );
 
+// Keep non-banner media (emails, editor screenshots and diagrams) intact inside
+// the same frame as purpose-made covers. Never alter the post's featured image.
+function framed_preview( $width, $height ) {
+	return $width > 0 && $height > 0 && abs( $width / $height - 16 / 9 ) > .1;
+}
+
 function article_card( $post ) {
 	$title = get_the_title( $post );
-	// These previews are only 148px tall. Avoid the browser selecting full
+	// Use medium previews to avoid the browser selecting full
 	// screenshots from the original WordPress srcset for a wide card.
 	$thumb = wp_get_attachment_image_src( get_post_thumbnail_id( $post ), 'medium' );
-	$image = $thumb ? sprintf( '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">', esc_url( preview_url( $thumb[0] ) ), $thumb[1], $thumb[2] ) : '';
+	$image = $thumb ? sprintf(
+		'<img class="%s" src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">',
+		framed_preview( $thumb[1], $thumb[2] ) ? 'cs-framed' : 'cs-banner',
+		esc_url( preview_url( $thumb[0] ) ), $thumb[1], $thumb[2]
+	) : '';
 	$published = article_date_post( $post );
 	return sprintf(
 		'<article class="cs-card"><a href="%s">%s<span><time datetime="%s">%s</time><strong>%s</strong></span></a></article>',
@@ -54,7 +64,7 @@ function article_card( $post ) {
 	);
 }
 
-function directory_links() {
+function directory_links( $with_companies = true ) {
 	// Compare canonical destinations so pagination never loses the current topic.
 	$id = get_queried_object_id();
 	$current = is_category() ? get_category_link( $id ) : get_permalink( $id );
@@ -79,7 +89,7 @@ function directory_links() {
 		$active = $current === $url ? ' aria-current="page"' : '';
 		$html .= '<a href="' . esc_url( $url ) . '"' . $active . '>' . esc_html( $label ) . '</a>';
 	}
-	return $html . '</div>' . company_row() . '</nav>';
+	return $html . '</div>' . ( $with_companies ? company_row() : '' ) . '</nav>';
 }
 
 // Excluding a term at the query level would also exclude its posts.
@@ -89,12 +99,57 @@ add_filter( 'aioseo_sitemap_terms', static function ( $entries ) {
 	} ) );
 } );
 
+function browse_links() {
+	echo '<nav class="cs-browse" aria-label="' . esc_attr( local_text( '继续浏览', '繼續瀏覽', 'Continue browsing' ) ) . '">' .
+		'<a href="' . esc_url( local_url( 'blog/' ) ) . '">' . esc_html( local_text( '全部案例', '全部案例', 'All experiences' ) ) . ' →</a>' .
+		'<a href="' . esc_url( directory_url() ) . '">' . esc_html( local_text( '按公司浏览', '依公司瀏覽', 'Browse companies' ) ) . ' →</a></nav>';
+}
+
+function archive_results( $label ) {
+	global $wp_query;
+	echo '<div class="cs-grid">';
+	foreach ( $wp_query->posts as $post ) {
+		echo article_card( $post );
+	}
+	echo '</div>';
+	the_posts_pagination( array(
+		'class'              => 'cs-result-pages',
+		'screen_reader_text' => $label,
+		'prev_text'          => local_text( '上一页', '上一頁', 'Previous' ),
+		'next_text'          => local_text( '下一页', '下一頁', 'Next' ),
+	) );
+}
+
 add_action( 'wp', static function () {
 	if ( is_admin() || is_feed() || wp_is_json_request() ) {
 		return;
 	}
-	if ( is_search() && 'en' !== language() ) {
-		add_filter( 'generate_search_title_output', static fn() => '<h1 class="page-title">' . local_text( '搜索结果', '搜尋結果', '' ) . ' · ' . esc_html( get_search_query( false ) ) . '</h1>' );
+	if ( is_404() ) {
+		// Keep the theme's error template and the original HTTP status.
+		add_filter( 'generate_404_title', static fn() => local_text( '404 · 找不到这个页面', '404 · 找不到這個頁面', '404 · Page not found' ) );
+		add_filter( 'generate_404_text', static fn() => local_text( '试试搜索公司、岗位或题型。', '試試搜尋公司、職缺或題型。', 'Try a company, role or interview topic.' ) );
+		add_action( 'generate_after_content', __NAMESPACE__ . '\\browse_links' );
+		return;
+	}
+	if ( is_search() ) {
+		// Preserve the main query, its ranking, and the scope of the form used.
+		add_filter( 'generate_has_default_loop', '__return_false' );
+		add_action( 'generate_before_main_content', static function () {
+			global $wp_query;
+			$count = (int) $wp_query->found_posts;
+			$title = $count ? local_text( '搜索结果', '搜尋結果', 'Search results' ) : local_text( '没有匹配的结果', '沒有符合的結果', 'No results found' );
+			echo '<div class="cs-archive cs-search-results"><h1>' . esc_html( $title ) .
+				( $count ? ' <span>' . esc_html( number_format_i18n( $count ) ) . '</span>' : '' ) . '</h1>';
+			echo case_search( 'post' === get_query_var( 'post_type' ), get_search_query( false ) );
+			if ( $wp_query->posts ) {
+				archive_results( local_text( '搜索结果分页', '搜尋結果分頁', 'Search result pages' ) );
+			} else {
+				echo '<p>' . esc_html( local_text( '试试更短的关键词，例如 Stripe 或 OA。', '試試更短的關鍵字，例如 Stripe 或 OA。', 'Try a shorter search, such as Stripe or OA.' ) ) . '</p>';
+				browse_links();
+			}
+			echo '</div>';
+		} );
+		return;
 	}
 	if ( ! is_category() ) {
 		return;
@@ -116,15 +171,7 @@ add_action( 'wp', static function () {
 		if ( ! $wp_query->posts ) {
 			echo '<p>' . esc_html( local_text( '暂无文章，请浏览其他分类。', '暫無文章，請瀏覽其他分類。', 'No posts yet. Choose another topic above.' ) ) . '</p>';
 		} else {
-			echo '<div class="cs-grid">';
-			foreach ( $wp_query->posts as $post ) {
-				echo article_card( $post );
-			}
-			echo '</div>';
-			the_posts_pagination( array(
-				'prev_text' => local_text( '上一页', '上一頁', 'Previous' ),
-				'next_text' => local_text( '下一页', '下一頁', 'Next' ),
-			) );
+			archive_results( local_text( '分类分页', '分類分頁', 'Category pages' ) );
 		}
 		echo '</div>';
 	} );

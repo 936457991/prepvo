@@ -10,16 +10,16 @@ defined( 'ABSPATH' ) || exit;
 
 const BLOG_PAGE_KEY = 'query-b12f6a3a-page';
 
-function case_search() {
-	$label = local_text( '搜索全部案例', '搜尋全部案例', 'Search all experiences' );
-	$hint  = local_text( '输入公司、岗位或题型', '輸入公司、職缺或題型', 'Company, role or question type' );
+function case_search( $posts_only = true, $query = '' ) {
+	$label = $posts_only ? local_text( '搜索全部案例', '搜尋全部案例', 'Search all experiences' ) : local_text( '搜索全站', '搜尋全站', 'Search the site' );
+	$hint  = $posts_only ? local_text( '输入公司、岗位或题型', '輸入公司、職缺或題型', 'Company, role, topic' ) : $label;
 	return sprintf(
 		'<form class="cs-case-search" role="search" method="get" action="%s" aria-label="%s">
-			<input type="hidden" name="post_type" value="post">
-			<input type="search" name="s" aria-label="%s" placeholder="%s" required>
+			%s<input type="search" name="s" aria-label="%s" placeholder="%s" value="%s" required>
 			<button type="submit">%s</button>
 		</form>',
-		esc_url( local_url( '' ) ), esc_attr( $label ), esc_attr( $label ), esc_attr( $hint ),
+		esc_url( local_url( '' ) ), esc_attr( $label ), $posts_only ? '<input type="hidden" name="post_type" value="post">' : '',
+		esc_attr( $label ), esc_attr( $hint ), esc_attr( $query ),
 		esc_html( local_text( '搜索', '搜尋', 'Search' ) )
 	);
 }
@@ -123,7 +123,13 @@ add_action( 'wp', static function () {
 		}
 		$links = new \WP_HTML_Tag_Processor( $html );
 		$base  = get_permalink( get_queried_object_id() );
-		while ( $links->next_tag( 'A' ) ) {
+		while ( $links->next_tag() ) {
+			if ( 'NAV' === $links->get_tag() ) {
+				$links->set_attribute( 'aria-label', local_text( '案例分页', '案例分頁', 'Case study pages' ) );
+			}
+			if ( 'A' !== $links->get_tag() ) {
+				continue;
+			}
 			wp_parse_str( (string) wp_parse_url( (string) $links->get_attribute( 'href' ), PHP_URL_QUERY ), $args );
 			if ( ! isset( $args[ BLOG_PAGE_KEY ] ) && ! $links->has_class( 'page-numbers' ) ) {
 				continue;
@@ -146,6 +152,9 @@ add_action( 'wp', static function () {
 		$images = new \WP_HTML_Tag_Processor( $html );
 		$count  = 0;
 		while ( $images->next_tag( array( 'tag_name' => 'IMG', 'class_name' => 'gb-media-46f33b3d' ) ) ) {
+			if ( framed_preview( (int) $images->get_attribute( 'width' ), (int) $images->get_attribute( 'height' ) ) ) {
+				$images->add_class( 'cs-framed' );
+			}
 			$eager = 1 === ++$count;
 			$images->set_attribute( 'loading', $eager ? 'eager' : 'lazy' );
 			$images->set_attribute( 'sizes', ( $eager ? '' : 'auto, ' ) . '(max-width: 600px) 26vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );

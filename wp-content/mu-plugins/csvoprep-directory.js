@@ -7,6 +7,7 @@
 		const letters = browser.querySelectorAll('[data-letter]');
 		const list = browser.querySelector('.cs-browser-list');
 		const hint = list.querySelector('.cs-letter-hint');
+		const counter = list.querySelector('.cs-match-count');
 		let hoverTimer;
 		const groups = Array.from(list.querySelectorAll('[data-initial]'), group => ({
 			group,
@@ -37,10 +38,20 @@
 				group.hidden = matches === before;
 			});
 			list.querySelector('.cs-no-results').hidden = idle || matches > 0;
+			if (counter) counter.textContent = query && matches ? counter.dataset.template.replace('%d', matches) : '';
 			list.scrollTop = 0;
 		}
 
 		input.addEventListener('input', () => filter(''));
+		input.addEventListener('keydown', event => {
+			if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+			if (!['ArrowDown', 'Enter'].includes(event.key) || !normalize(input.value)) return;
+			const results = list.querySelectorAll('[data-initial]:not([hidden]) a:not([hidden])');
+			if (!results.length) return;
+			event.preventDefault();
+			if (event.key === 'Enter' && results.length === 1) results[0].click();
+			else results[0].focus();
+		});
 		letters.forEach(button => {
 			const letter = button.dataset.letter;
 			button.addEventListener('click', () => {
@@ -61,6 +72,7 @@
 			});
 		});
 		browser.querySelector('.cs-browser-tools').hidden = false;
+		if (input.value) filter('');
 	});
 
 	const dialog = document.querySelector('.cs-company-dialog');

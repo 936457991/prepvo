@@ -48,5 +48,5 @@ function company_practice( $company ) {
 		return '';
 	}
 	$title = local_text( '自测练习', '自我練習', 'Practice exercise' );
-	return '<section class="cs-guide-practice"><h2>' . esc_html( $title ) . '</h2><p>' . esc_html( $prompt ) . '</p></section>';
+	return '<details class="cs-guide-practice"><summary><h2>' . esc_html( $title ) . '</h2></summary><p>' . esc_html( $prompt ) . '</p></details>';
 }
