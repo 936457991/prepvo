@@ -56,7 +56,7 @@ final class Company_Assignment {
 			}
 		}
 		if ( update_post_meta( $id, self::MODE, $mode ) ) {
-			refresh_company_pages();
+			refresh_company_pages( $id );
 		}
 	}
 
@@ -130,7 +130,7 @@ final class Company_Assignment {
 		$previous = self::$removals[ $id ] ?? null;
 		unset( self::$removals[ $id ] );
 		if ( $previous && get_post( $id ) && self::terms( $id ) !== $previous ) {
-			refresh_company_pages();
+			refresh_company_pages( $id );
 			self::manual_change( $id );
 		}
 	}
@@ -214,7 +214,7 @@ final class Company_Assignment {
 add_action( 'wp_after_insert_post', array( Company_Assignment::class, 'saved' ), 30, 4 );
 add_action( 'delete_term_relationships', array( Company_Assignment::class, 'before_removal' ), 10, 3 );
 add_action( 'set_object_terms', array( Company_Assignment::class, 'terms_changed' ), 20, 6 );
-add_action( 'shutdown', array( Company_Assignment::class, 'finish_translations' ), 0 );
+add_action( 'shutdown', array( Company_Assignment::class, 'finish_translations' ), -5 );
 add_action( 'add_meta_boxes_post', static function () {
 	add_meta_box( 'cs-company-controls', '公司归类', array( Company_Assignment::class, 'controls' ), 'post', 'side' );
 } );

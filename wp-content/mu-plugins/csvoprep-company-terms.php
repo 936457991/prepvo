@@ -153,29 +153,10 @@ function save_company_fields( $id ) {
 add_action( 'created_' . COMPANY_TAX, __NAMESPACE__ . '\save_company_fields' );
 add_action( 'edited_' . COMPANY_TAX, __NAMESPACE__ . '\save_company_fields' );
 
-// Purge the cached lists once per change request, including REST editor saves.
-function refresh_company_pages() {
-	do_action( 'csvoprep_company_index_changed' );
-	if ( ! has_action( 'shutdown', __NAMESPACE__ . '\purge_company_pages' ) ) {
-		add_action( 'shutdown', __NAMESPACE__ . '\purge_company_pages' );
-	}
-}
-function purge_company_pages() {
-	do_action( 'litespeed_purge', array( 'F', 'page', 'category', 'H', 'post' ) );
-}
 foreach ( array( 'created_', 'edited_', 'delete_' ) as $prefix ) {
 	add_action( $prefix . COMPANY_TAX, static function () {
 		do_action( 'csvoprep_company_catalog_changed' );
+		// A new alias can change legacy title matches in all three languages.
 		refresh_company_pages();
 	} );
 }
-add_action( 'set_object_terms', static function ( $id, $terms, $ids, $taxonomy ) {
-	if ( COMPANY_TAX === $taxonomy ) {
-		refresh_company_pages();
-	}
-}, 10, 4 );
-add_action( 'transition_post_status', static function ( $new, $old, $post ) {
-	if ( 'post' === $post->post_type && in_array( 'publish', array( $old, $new ), true ) ) {
-		refresh_company_pages();
-	}
-}, 10, 3 );

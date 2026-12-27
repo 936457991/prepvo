@@ -252,6 +252,7 @@ function further_reading( $current ) {
 		}
 	}
 	if ( count( $ids ) < 3 ) {
+		do_action( 'litespeed_tag_add', 'cs-fallback-' . language() );
 		$ids = array_merge( $ids, get_posts( array(
 			'post_type' => 'post', 'fields' => 'ids', 'has_password' => false, 'suppress_filters' => false,
 			'csvoprep_article_list' => true, 'posts_per_page' => 3 - count( $ids ),
@@ -268,6 +269,14 @@ function further_reading( $current ) {
 	if ( ! $ids ) {
 		return '';
 	}
+	$dependencies = array();
+	if ( $key ) {
+		$dependencies[] = 'cs-peers-' . language() . '-' . company_catalog()[ $key ]['id'];
+	}
+	foreach ( $ids as $related ) {
+		$dependencies[] = 'cs-ref-' . $related;
+	}
+	do_action( 'litespeed_tag_add', $dependencies );
 	$html = '<section class="cs-reading"><h2>' . local_text( '延伸阅读', '延伸閱讀', 'Related experiences' ) . '</h2><ul>';
 	// Keep the relevance-based selection, then show the chosen articles newest first.
 	foreach ( array_intersect( array_keys( article_index() ), $ids ) as $id ) {

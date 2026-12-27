@@ -45,7 +45,7 @@ function article_card( $post ) {
 	// These previews are only 148px tall. Avoid the browser selecting full
 	// screenshots from the original WordPress srcset for a wide card.
 	$thumb = wp_get_attachment_image_src( get_post_thumbnail_id( $post ), 'medium' );
-	$image = $thumb ? sprintf( '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">', esc_url( $thumb[0] ), $thumb[1], $thumb[2] ) : '';
+	$image = $thumb ? sprintf( '<img src="%s" alt="" width="%d" height="%d" loading="lazy" decoding="async">', esc_url( preview_url( $thumb[0] ) ), $thumb[1], $thumb[2] ) : '';
 	$published = article_date_post( $post );
 	return sprintf(
 		'<article class="cs-card"><a href="%s">%s<span><time datetime="%s">%s</time><strong>%s</strong></span></a></article>',

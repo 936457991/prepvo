@@ -64,17 +64,28 @@ function contact_content( $html ) {
 		$buttons .= '<button type="button" data-copy="' . esc_attr( $wechat ) . '">' . esc_html( local_text( '复制微信号', '複製微信 ID', 'Copy WeChat ID' ) ) . '</button>';
 	}
 	$images = new \WP_HTML_Tag_Processor( $html );
+	$download = '';
+	$prioritized = false;
 	while ( $images->next_tag( 'IMG' ) ) {
 		$src = $images->get_attribute( 'src' );
-		if ( is_string( $src ) && preg_match( '~73252-PM-2(?:-\d+x\d+)?\.webp~', $src ) ) {
-			$buttons .= '<a href="' . esc_url( $src ) . '" download="CSVOPrep-WeChat.webp">' . esc_html( $save ) . '</a>';
-			break;
+		if ( ! is_string( $src ) ) {
+			continue;
+		}
+		if ( ! $prioritized && preg_match( '~73252-PM-3(?:-\d+x\d+)?\.webp~', $src ) ) {
+			$images->set_attribute( 'loading', 'eager' );
+			$images->set_attribute( 'fetchpriority', 'high' );
+			$images->set_attribute( 'data-no-lazy', '1' );
+			$prioritized = true;
+		}
+		if ( ! $download && preg_match( '~73252-PM-2(?:-\d+x\d+)?\.webp~', $src ) ) {
+			$download = '<a href="' . esc_url( $src ) . '" download="CSVOPrep-WeChat.webp">' . esc_html( $save ) . '</a>';
 		}
 	}
+	$buttons .= $download;
 	$buttons .= '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( local_text( '发送邮件', '傳送郵件', 'Email us' ) ) . '</a>';
 	$buttons .= '<button type="button" data-copy="' . esc_attr( $email ) . '">' . esc_html( $copy ) . '</button>';
 	$buttons .= '<span class="cs-status" role="status" data-success="' . esc_attr( local_text( '已复制', '已複製', 'Copied' ) ) . '"></span></div>';
-	return $buttons . $html;
+	return $buttons . $images->get_updated_html();
 }
 
 add_action( 'wp', static function () {

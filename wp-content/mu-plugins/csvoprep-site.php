@@ -8,8 +8,9 @@ namespace CSVOPrep\Site;
 
 defined( 'ABSPATH' ) || exit;
 
-// Forced guest optimizations remove dynamic menu rules. Keep the remaining
-// HTML, asset and media optimizations available to LiteSpeed.
+// Do not send a temporary guest page that reloads after guest.vary.php.
+// Ordinary page caching and its logged-in and mobile variants stay enabled.
+add_filter( 'litespeed_conf_load_option_guest', '__return_false' );
 add_filter( 'litespeed_conf_load_option_guest_optm', '__return_false' );
 add_filter( 'litespeed_conf_load_option_optm-ucss', '__return_false' );
 // The versioned layout stylesheet must remain available through LiteSpeed rebuilds.
@@ -80,10 +81,24 @@ add_action( 'wp', static function () {
 			array( 'generate-style' ),
 			filemtime( __DIR__ . '/csvoprep-site.css' )
 		);
+		// Replace only the current Open Sans request. A future theme font
+		// selection (including a second family) must still load normally.
+		$fonts = wp_styles()->registered['generate-google-fonts']->src ?? '';
+		wp_parse_str( (string) wp_parse_url( $fonts, PHP_URL_QUERY ), $args );
+		if ( wp_style_is( 'generate-google-fonts' ) && preg_match( '/^Open Sans(?::[^|]*)?$/', $args['family'] ?? '' ) &&
+			is_readable( __DIR__ . '/csvoprep-fonts/open-sans-latin-wght-normal.woff2' ) ) {
+			wp_dequeue_style( 'generate-google-fonts' );
+			$url = esc_url_raw( plugins_url( 'csvoprep-fonts/open-sans-latin-wght-normal.woff2', __FILE__ ) );
+			wp_add_inline_style( 'csvoprep-site', "@font-face{font-family:'Open Sans';font-weight:300 800;font-display:swap;src:url('$url') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}" );
+		}
+		// Let WordPress reject defer if another enqueued script needs synchronous jQuery.
+		if ( ! is_user_logged_in() && ! is_customize_preview() ) {
+			wp_script_add_data( 'jquery-core', 'strategy', 'defer' );
+		}
 	}, 25 );
 
 	// Refresh cached directory, company, article and page markup once per release.
-	$version = '22';
+	$version = '23';
 	$previous = get_option( 'csvoprep_site_layout_version' );
 	if ( has_action( 'litespeed_purge' ) && $previous !== $version && update_option( 'csvoprep_site_layout_version', $version, false ) ) {
 		do_action( 'litespeed_purge', array( 'F', 'page', 'category', 'H', 'post', 'tag', 'author', 'day', 'month', 'year' ) );

@@ -24,6 +24,7 @@ function directory_entries() {
 		return $items;
 	}
 	$generation = $current;
+	do_action( 'litespeed_tag_add', array( 'cs-catalog', 'cs-lists-' . language() ) );
 	$items = array();
 	foreach ( company_membership()['companies'] as $key => $ids ) {
 		$item = company_catalog()[ $key ];

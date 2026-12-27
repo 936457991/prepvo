@@ -146,7 +146,7 @@ add_action( 'wp', static function () {
 		$images = new \WP_HTML_Tag_Processor( $html );
 		$count  = 0;
 		while ( $images->next_tag( array( 'tag_name' => 'IMG', 'class_name' => 'gb-media-46f33b3d' ) ) ) {
-			$eager = ++$count <= 3;
+			$eager = 1 === ++$count;
 			$images->set_attribute( 'loading', $eager ? 'eager' : 'lazy' );
 			$images->set_attribute( 'sizes', ( $eager ? '' : 'auto, ' ) . '(max-width: 600px) 26vw, (max-width: 768px) 46vw, (max-width: 1100px) 32vw, 240px' );
 			if ( ! $eager ) {

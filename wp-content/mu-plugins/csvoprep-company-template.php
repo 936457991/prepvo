@@ -105,6 +105,7 @@ add_action( 'wp', static function () {
 		return;
 	}
 	$company = company_catalog()[ $key ];
+	do_action( 'litespeed_tag_add', 'cs-guide-' . $company['id'] );
 	$ids = company_membership()['companies'][ $key ] ?? array();
 	$virtual = (bool) get_query_var( 'cs_company_template' );
 	$page = get_queried_object();
