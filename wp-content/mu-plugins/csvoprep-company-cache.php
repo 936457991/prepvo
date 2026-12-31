@@ -142,16 +142,19 @@ add_action( 'wp_after_insert_post', static function ( $id, $post, $update, $befo
 		}
 		return;
 	}
-	if ( defined( 'LITESPEED_ON' ) && '' === $post->post_password && function_exists( 'pll_get_post_language' ) ) {
-		$lang = pll_get_post_language( $id );
-		if ( $lang && ! wp_next_scheduled( 'csvoprep_warm_lists', array( $lang ) ) ) {
-			wp_schedule_single_event( time() + 60, 'csvoprep_warm_lists', array( $lang ) );
-		}
+	if ( '' === $post->post_password && function_exists( 'pll_get_post_language' ) ) {
+		schedule_list_warmup( pll_get_post_language( $id ) );
 	}
 }, 40, 4 );
 
-// Only warm two public, same-site destinations after a new publication.
-// Coalesce bursts per language and never wait for a loopback in an editor request.
+// Coalesce releases and publications per language. Never wait for a loopback
+// in the visitor's or editor's request.
+function schedule_list_warmup( $lang ) {
+	if ( defined( 'LITESPEED_ON' ) && $lang && ! wp_next_scheduled( 'csvoprep_warm_lists', array( $lang ) ) ) {
+		wp_schedule_single_event( time() + 60, 'csvoprep_warm_lists', array( $lang ) );
+	}
+}
+
 add_action( 'csvoprep_warm_lists', static function ( $lang ) {
 	if ( ! defined( 'LITESPEED_ON' ) || ! function_exists( 'pll_home_url' ) || ! in_array( $lang, array( 'zh', 'zh-tw', 'en' ), true ) ) {
 		return;
@@ -160,7 +163,15 @@ add_action( 'csvoprep_warm_lists', static function ( $lang ) {
 	if ( ! $home || wp_parse_url( $home, PHP_URL_HOST ) !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 		return;
 	}
+	$args = array( 'timeout' => 5, 'redirection' => 0, 'limit_response_size' => 512000 );
+	if ( 'zh' === $lang ) {
+		// LiteSpeed varies by both Mobile user agent and WebP support.
+		wp_safe_remote_get( $home, $args + array(
+			'user-agent' => 'CSVOPrep Mobile Cache Warmer',
+			'headers'    => array( 'Accept' => 'text/html,image/webp' ),
+		) );
+	}
 	foreach ( array( $home, trailingslashit( $home ) . 'blog/' ) as $url ) {
-		wp_safe_remote_get( $url, array( 'timeout' => 5, 'redirection' => 0, 'limit_response_size' => 512000 ) );
+		wp_safe_remote_get( $url, $args );
 	}
 } );
